@@ -4,6 +4,22 @@ All notable changes to the `trinary-rapid` skill. Versions follow
 [Semantic Versioning](https://semver.org/); each release's section is used as
 its GitHub Release notes.
 
+## 1.1.0
+
+### Changed
+
+- The step 2 interview asks one question at a time instead of numbered
+  rounds, matching trinary-agents 1.2.0. Each question takes the most
+  consequential open decision, carries a recommendation with a short reason
+  (alternatives listed with the recommended option first), and shows roughly
+  how many material decisions remain. The human can still answer several at
+  once or accept the remaining recommendations, which are recorded as
+  decisions.
+- The two-round interview cap is removed. The interview continues until the
+  plan is decision-complete; once it needs more than about five questions,
+  the agent pauses and recommends the full trinary-agents workflow, and the
+  human decides. Choosing rapid anyway continues the interview.
+
 ## 1.0.0
 
 ### Added

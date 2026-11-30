@@ -1,6 +1,6 @@
 ---
 name: trinary-rapid
-description: Deliver a small, well-bounded feature or fix fast with a predictable outcome — a short interview (at most two rounds), one plan approval, implementation by the main agent with optional subagents, one independent review, a templated report rendered to HTML, and a final human acceptance, kept in trinary-workspace/rapid/. Use when the human asks for a rapid or lightweight trinary feature, wants something done quickly without per-task handoffs, or wants to resume a rapid feature. For multi-module work, more than about five steps, or a dependency-tracked PM/worker/reviewer loop, use the full trinary-agents workflow instead.
+description: Deliver a small, well-bounded feature or fix fast with a predictable outcome — a short interview asked one question at a time, one plan approval, implementation by the main agent with optional subagents, one independent review, a templated report rendered to HTML, and a final human acceptance, kept in trinary-workspace/rapid/. Use when the human asks for a rapid or lightweight trinary feature, wants something done quickly without per-task handoffs, or wants to resume a rapid feature. For multi-module work, more than about five steps, or a dependency-tracked PM/worker/reviewer loop, use the full trinary-agents workflow instead.
 ---
 
 # Trinary Rapid
@@ -26,17 +26,17 @@ Each rapid feature lives in `trinary-workspace/rapid/RF-XXXX--<feature-title-slu
 
 Inspect the repository root, current branch, worktree, and branch naming convention. Start a dedicated branch before writing the plan; if the current branch already is the intended branch, continue there. If existing changes make branch ownership unclear, preserve them and ask the human how to proceed; do not stash, reset, discard, or silently move unrelated work. Without a convention, use `feat/<slug>`, or `fix/<slug>` for a bug fix. Do not reuse a branch name already in use.
 
-### 2. Interview the human (at most two rounds)
+### 2. Interview the human, one question at a time
 
 If the feature starts from a backlog item, read it first and seed the interview with its description, reproduction, context, discussion, and open questions; do not re-ask what it settles.
 
 Investigate the relevant code before and during the interview: read applicable `AGENTS.md` and project guidance, inspect the worktree, and find the modules, callers, tests, and configuration the change may touch. Finding facts is the agent's job; ask the human only for choices or context they own, and never repeat a question already answered.
 
-Build a working decision tree of the choices that shape the feature and which depend on earlier answers. The frontier is the set of material decisions whose prerequisites are settled. Ask the frontier's independent questions together as one numbered round. Keep each question to one decision, give a recommendation with a short reason, and word it so "yes" accepts the recommendation. Wait for the answers, update the tree, and recalculate the frontier. Cover goal and success, scope and non-goals, key behavior, constraints, failure cases, and acceptance checks. Stop after two rounds by default; a third round happens only if the human asks for it.
+Build a working decision tree of the choices that shape the feature and which depend on earlier answers. The frontier is the set of material decisions whose prerequisites are settled. Ask one question at a time: pick the frontier decision that most shapes the rest of the feature and ask only that. Keep it to one decision, give a recommendation with a short reason, and word it so "yes" accepts the recommendation. When the choice has a few clear alternatives, list them briefly with the recommended option first; use the harness's structured question capability when one is available, otherwise ask in plain text. Wait for the answer, update the tree, and recalculate the frontier before asking the next question. Tell the human roughly how many material decisions remain, and let them answer several at once or say "use your recommendations" for the rest; record each recommendation accepted that way as a decision. Cover goal and success, scope and non-goals, key behavior, constraints, failure cases, and acceptance checks. There is no fixed question limit: continue until the plan is decision-complete, but if the interview needs more than about five questions, pause and run the fit check in step 3 before asking more.
 
 ### 3. Check whether rapid fits
 
-Recommend a full trinary-agents feature plan instead when the change spans many modules, the plan needs more than about five steps, or material questions remain open after round 2. State which condition applies and why; the human decides. If they choose trinary-agents, stop without creating a rapid folder and summarize the interview findings for that workflow. If they choose rapid anyway, record the decision, and any open question as an explicit assumption, in the plan's Decisions.
+Recommend a full trinary-agents feature plan instead when the change spans many modules, the plan needs more than about five steps, or the interview needs more than about five questions to become decision-complete. State which condition applies and why; the human decides. If they choose trinary-agents, stop without creating a rapid folder and summarize the interview findings for that workflow. If they choose rapid anyway, record the decision in the plan's Decisions and continue the interview one question at a time until the plan is decision-complete; record any question the human chooses to leave open as an explicit assumption.
 
 ### 4. Write the plan
 

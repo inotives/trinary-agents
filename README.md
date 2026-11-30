@@ -203,13 +203,13 @@ handoff. The task READMEs and handoff files remain the full, canonical record.
 
 Trinary Rapid is a lightweight companion to Trinary Agents for small,
 well-bounded features and fixes. Use it when the change fits in about five
-steps and does not span many modules: the agent runs an interview capped at
-two rounds, gets one plan approval, implements the plan itself (with optional
+steps and does not span many modules: the agent interviews you one question at a
+time, gets one plan approval, implements the plan itself (with optional
 subagents for independent steps), runs one independent review, writes a
 report, and asks the human to accept the result. There are no task folders,
 per-task handoffs, or dashboards. Use the
-full Trinary Agents workflow for multi-module work, longer plans, questions
-still open after the interview, or when you want a dependency-tracked
+full Trinary Agents workflow for multi-module work, longer plans, interviews
+that need more than about five questions, or when you want a dependency-tracked
 project-manager, worker, and reviewer loop. Rapid recommends switching when
 one of those conditions applies; the human decides.
 
