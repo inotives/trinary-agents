@@ -4,6 +4,17 @@ All notable changes to the `trinary-agents` skill. Versions follow
 [Semantic Versioning](https://semver.org/); each release's section is used as
 its GitHub Release notes.
 
+## 1.2.0
+
+### Changed
+
+- The step 2 plan interview asks one question at a time instead of a numbered
+  round. Each question takes the most consequential open decision on the
+  frontier, carries a recommendation with a short reason (alternatives listed
+  with the recommended option first), and shows roughly how many material
+  decisions remain. The human can still answer several at once or accept the
+  remaining recommendations, which are recorded as decisions.
+
 ## 1.1.1
 
 ### Added
