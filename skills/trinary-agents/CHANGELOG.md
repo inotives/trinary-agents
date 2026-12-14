@@ -24,8 +24,12 @@ repository.
   whether to change the approach.
 - The plan has a `## Verify` command fixed at the plan commit. It runs once
   when every task is done, read from the plan commit rather than the working
-  tree; the reviewer reads its output and reruns only what it doubts. With
-  an ignored workspace, a SHA-256 of the section is recorded instead.
+  tree, and again on `HEAD` before acceptance if review fixes changed code;
+  the reviewer reads its output and reruns only what it doubts. The plan
+  commit's SHA is recorded in the first progress entry, committed with the
+  first task. With an ignored workspace, a SHA-256 of the approved
+  `## Acceptance checks` and `## Verify` sections is recorded instead and
+  checked before verifying.
 - The main agent builds the feature. Subagents are used when a task needs its
   own context, or to run ready tasks in parallel when their files do not
   overlap. The project-manager, worker, and reviewer roles are gone.
@@ -36,8 +40,11 @@ repository.
 - Implementation commits end with a `Verified:` trailer naming what ran, or
   `Verified: none`.
 - A blocked task no longer pauses tasks the human's answer cannot change.
-- `SKILL.md` is rewritten as goals, reasons, and hard limits (about 1,700
-  words, from 5,300). Templates and the reviewer brief move to
+- When the harness cannot start an independent reviewer, the agent asks the
+  human whether to continue self-verified or review in another session.
+- Resuming covers each plan status, from `Draft` to `Accepted`.
+- `SKILL.md` is rewritten as goals, reasons, and hard limits (1,999
+  words, from 5,293). Templates and the reviewer brief move to
   `references/`.
 - With an ignored `trinary-workspace/`, no workspace file is committed unless
   the human asks, as in trinary-rapid.

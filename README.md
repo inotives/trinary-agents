@@ -78,7 +78,7 @@ that skill's `VERSION`; GitHub checks this before allowing the merge. See the
 | Skill | What it does |
 | --- | --- |
 | [Trinary Agents](skills/trinary-agents/SKILL.md) | Plan multi-task feature work, track dependencies, verify once against checks fixed at the plan commit, review the finished feature independently (and risky tasks on their own), and keep one progress log. |
-| [Trinary Rapid](skills/trinary-rapid/SKILL.md) | Deliver a small, well-bounded feature or fix fast: a short interview, one plan approval with a fixed verify command, an independent review when the change alters behavior, a report rendered to HTML, and a final human acceptance. |
+| [Trinary Rapid](skills/trinary-rapid/SKILL.md) | Deliver a small, well-bounded feature or fix fast: a short interview, one plan approval with a fixed verify command, an independent review for code changes, a Markdown report, and a final human acceptance. |
 | [Trinary Tweak](skills/trinary-tweak/SKILL.md) | Iterate on small, ad hoc changes such as UI polish: ask, check, give feedback, repeat, with a checkpoint per kept change and a session record and handoff at the end. |
 | [Trinary Workspace Backup](skills/trinary-workspace-backup/SKILL.md) | Back up, verify, and restore `trinary-workspace/` through a connected Google Drive integration. |
 
@@ -164,7 +164,8 @@ answer; work the answer cannot change may continue.
 The backlog holds ideas and bugs that are not part of an approved feature yet.
 Each item is one Markdown file in
 `trinary-workspace/backlog/BL-XXXX--<item-slug>.md` with a `type` of `idea` or
-`bug`; the template and rules are in the skill's `SKILL.md`.
+`bug`; the rules are in each skill's `SKILL.md` and the template in its
+`references/backlog-item-template.md`.
 
 - **Capture.** Items come from the human ("add this to the backlog"), from
   `Pre-existing` review findings, and from out-of-scope issues found while
@@ -197,6 +198,10 @@ handoff files are replaced by `tasks.md` and `progress.md`, and the dashboard
 is removed. Features started on 1.x (folders with `tasks/*/handoffs/`) are not
 converted; finish them on 1.2.0 or start them again.
 
+Trinary Rapid 2.0.0 adds `## Verify` and `## Review` to the plan and drops
+`report.html`. A rapid plan from 1.x is finished on 1.1.0, or the human
+approves adding the two sections as a plan change.
+
 ## Trinary Rapid
 
 Trinary Rapid is a lightweight companion to Trinary Agents for small,
@@ -205,9 +210,9 @@ steps and does not span many modules: the agent interviews you one question at a
 time, gets one plan approval with a verify command fixed at the plan commit,
 implements the plan itself (with optional subagents for independent steps),
 verifies once, writes a report, and asks the human to accept the result. The
-plan says whether the change gets an independent review: changes that alter
-behavior do; docs, copy, or configuration with no behavior change may finish
-`self-verified`, which the report states plainly. Use the full Trinary Agents
+plan says whether the change gets an independent review: every code change
+does, refactors included; only docs, copy, or configuration with no behavior
+change may finish `self-verified`, which the report states plainly. Use the full Trinary Agents
 workflow for multi-module work, longer plans, interviews that need more than
 about five questions, or dependency-tracked tasks. Rapid recommends switching
 when one of those conditions applies; the human decides.
@@ -217,8 +222,7 @@ Each rapid feature lives in its own folder in the shared workspace:
 ```text
 trinary-workspace/rapid/RF-XXXX--<slug>/
 ├── README.md     # the plan: scope, decisions, acceptance checks, step checklist
-├── report.md     # the report, written from a fixed template
-└── report.html   # the rendered report
+└── report.md     # the report, in Markdown, written from a template
 ```
 
 The report's Outcome section opens with a single `RESULT:` line,
@@ -230,24 +234,18 @@ completed steps. Each pending issue has a Type such as `bug:high` or
 
 Plan statuses match Trinary Agents feature plans: `Draft`, `Approved`,
 `Implementing`, `Awaiting Human Acceptance`, and `Accepted`. The report's
-status mirrors the plan's. After the report is committed, only the human's
+status is `Awaiting Human Acceptance` until the human accepts. After the report is committed, only the human's
 explicit acceptance sets `Accepted`, recorded in a final acceptance commit;
 requested changes return the plan to `Implementing`.
 
-The skill's renderer writes a self-contained `report.html` with an embedded
-stylesheet and no network requests. It refuses only when the outcome, check
-results, review stamp, or pending issues are missing or contradict each
-other; format drift such as section order or table columns is a warning. The
-page has dark and light themes, with a header button to switch between them; the palette lives in
-`assets/report/report-theme.css`. It requires Python 3 and uses only the
-standard library. If Python 3 is unavailable, `report.md` remains the
-deliverable. When `trinary-workspace/`
-is ignored by Git, rapid commits none of its records (plan, report, backlog
+Reports are Markdown only; rapid 2.0.0 removed the HTML renderer. Before
+presenting the report, the agent checks that the `RESULT:` line agrees with
+the check results and that the review stamp matches what happened. When
+`trinary-workspace/` is ignored by Git, rapid commits none of its records (plan, report, backlog
 items) unless the human asks for specific files, such as backlog items, to be
 committed; it commits the implementation files and tells the human where the
-plan and report are. See
-the skill's [`SKILL.md`](skills/trinary-rapid/SKILL.md) and
-[report reference](skills/trinary-rapid/references/report.md).
+plan and report are. See the skill's
+[`SKILL.md`](skills/trinary-rapid/SKILL.md).
 
 ## Trinary Tweak
 
@@ -310,7 +308,7 @@ progress logs in a `trinary-workspace/` directory at the target project's reposi
 root. Backlog items capture ideas, bugs, and review follow-ups, hold the discussion
 that shapes them, and are promoted into a new feature plan when the human
 chooses one. Trinary Rapid keeps its features in `trinary-workspace/rapid/`,
-one folder per feature holding the plan, `report.md`, and `report.html`, and
+one folder per feature holding the plan and `report.md`, and
 Trinary Tweak keeps one session record per folder in `trinary-workspace/tweak/`;
 both share the same backlog. Each skill's `SKILL.md` defines its structure and
 rules. Workspace records are project data and are not included in this

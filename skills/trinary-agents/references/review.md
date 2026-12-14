@@ -14,8 +14,9 @@ Inputs:
 - The plan, as approved: `git show [plan-sha]:[plan-path]`. Read the
   acceptance checks and the `## Verify` section from this commit, not from the
   working tree: checks the work can edit cannot be trusted to judge it.
-  [If the workspace is ignored: the plan at [plan-path]; its `## Verify`
-  section must hash to sha256 [hash]. A mismatch is an Important finding.]
+  [If the workspace is ignored: the plan at [plan-path]; its
+  `## Acceptance checks` and `## Verify` sections must hash to sha256 [hash],
+  computed with [how]. A mismatch is an Important finding.]
 - The tasks: [tasks.md path].
 - The diff: `git diff [base]..HEAD` plus untracked files from `git status`.
   [Round 2 or later: review only `git diff [last-reviewed-sha]..HEAD`.]

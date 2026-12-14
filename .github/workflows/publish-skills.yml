@@ -40,8 +40,16 @@ jobs:
           repository: ${{ github.event.pull_request.head.repo.full_name }}
           ref: ${{ github.event.pull_request.head.sha }}
 
-      - name: Run rapid report renderer tests
-        run: python3 -m unittest discover -s skills/trinary-rapid/tests -v
+      # Required by the Protect main ruleset; passes when no skill has tests.
+      - name: Run each skill's tests
+        run: |
+          found=0
+          for tests in skills/*/tests; do
+            [[ -d "$tests" ]] || continue
+            found=1
+            python3 -m unittest discover -s "$tests" -v
+          done
+          if [[ "$found" == 0 ]]; then echo "No skill has tests; nothing to run."; fi
 
   publish:
     if: github.event_name != 'pull_request'

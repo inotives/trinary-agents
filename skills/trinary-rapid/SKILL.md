@@ -1,6 +1,6 @@
 ---
 name: trinary-rapid
-description: Deliver a small, well-bounded feature or fix fast with a predictable outcome — a short interview asked one question at a time, one plan approval with a verify command fixed at the plan commit, implementation by the main agent, one independent review when the change alters behavior, a report rendered to HTML, and a final human acceptance, kept in trinary-workspace/rapid/. Use when the human asks for a rapid or lightweight trinary feature, wants something done quickly without dependency-tracked tasks, or wants to resume a rapid feature. For multi-module work, more than about five steps, or dependency-tracked tasks, use the full trinary-agents workflow instead.
+description: Deliver a small, well-bounded feature or fix fast — a short interview asked one question at a time, one plan approval with a verify command fixed at the plan commit, implementation by the main agent, an independent review for code changes, a Markdown report, and a final human acceptance, kept in trinary-workspace/rapid/. Use when the human asks for a rapid or lightweight trinary feature, wants something done quickly without dependency-tracked tasks, or wants to resume a rapid feature. For multi-module work, more than about five steps, or dependency-tracked tasks, use the full trinary-agents workflow instead.
 ---
 
 # Trinary Rapid
@@ -37,8 +37,7 @@ trinary-workspace/
 ├── backlog/BL-XXXX--<slug>.md     # ideas and bugs for later, shared with trinary-agents
 └── rapid/RF-XXXX--<slug>/
     ├── README.md                 # the plan: scope, decisions, checks, verify, steps
-    ├── report.md                 # the report
-    └── report.html               # the rendered report
+    └── report.md                 # the report
 ```
 
 Templates: [plan](references/plan-template.md),
@@ -48,8 +47,8 @@ Templates: [plan](references/plan-template.md),
 
 Plan statuses, shared with trinary-agents: `Draft` → `Approved` →
 `Implementing` → `Awaiting Human Acceptance` → `Accepted`. A change request
-during acceptance returns the plan to `Implementing`. Once the report exists,
-its `status` mirrors the plan's.
+during acceptance returns the plan to `Implementing`. The report's `status` is
+`Awaiting Human Acceptance` until the human accepts, then `Accepted`.
 
 If `trinary-workspace/` is ignored by Git, commit none of its files unless the
 human asks for specific ones; record that request in Decisions. Implementation
@@ -103,16 +102,23 @@ What the plan must give you and the reviewer:
 - **A verify command** (or a short list) that proves them. Prefer commands
   that run the feature end to end, because unit tests pass on code that is
   wired up wrong. Say which checks are manual.
-- **Review.** `independent` when the change alters behavior. `self-verified`
-  is enough for docs, copy, or configuration with no behavior change, where a
-  reviewer would mostly re-read what the verify command already proved. Give
-  the reason; the human can override it at approval.
+- **Review.** `independent` for any code change, including refactors
+  described as having no behavior change: that claim is exactly what an
+  unreviewed change gets wrong. `self-verified` is enough only for docs, copy,
+  or configuration with no behavior change, where a reviewer would mostly
+  re-read what the verify command already proved. Give the reason; the human
+  can override it at approval.
 - **Steps**, small and ordered.
 
 On explicit approval, record it with its UTC time, set `status: Approved`,
 and commit the plan, workspace README, and any promoted backlog item. This is
-the **plan commit**. If the workspace is ignored, record in Decisions the
-SHA-256 of the plan's `## Verify` section instead, so drift can be detected.
+the **plan commit**. Then record its SHA in Decisions; that line goes into the
+implementation commit, because a commit cannot record its own SHA.
+
+If the workspace is ignored, there is no plan commit. Record instead, in
+Decisions, the SHA-256 of the plan's `## Acceptance checks` and `## Verify`
+sections as approved, and how you computed it, so the same computation can
+detect drift later. This catches drift, not a deliberate edit to both.
 
 If the plan must change materially later, stop, explain, and get approval
 again.
@@ -131,8 +137,11 @@ current scope.
 ### 6. Verify once
 
 Read the verify command from the plan commit (`git show <plan-sha>:<plan-path>`),
-not from the working tree, and run it. Keep the commands and results for the
-report. A failure is work to fix, not a check to edit.
+not from the working tree, and run it. With an ignored workspace, first
+recompute the recorded hash (before ticking any check); if it no longer
+matches, stop and ask the human, because the checks changed without approval.
+Record in Decisions the commit you verified and the result, and keep the
+output for the report. A failure is work to fix, not a check to edit.
 
 ### 7. Review, if the plan calls for it
 
@@ -148,17 +157,21 @@ the backlog. One review is the default; run a second, on the new diff only,
 when a fix was large enough that you would not trust it unreviewed, or when
 the human asks.
 
-If the harness cannot start an independent reviewer, tell the human and
-self-verify. If the plan said `self-verified`, or the human asks to skip
-review, stamp the report accordingly. In every case other than `independent`,
+If the harness cannot start an independent reviewer, tell the human and ask
+whether to continue with `review: self-verified` or run the review in another
+session; do not decide this alone, because it lowers what the stamp promises.
+If the plan said `self-verified`, or the human asks to skip review, stamp the
+report accordingly. In every case other than `independent`,
 the report says `Not independently reviewed.` Record who reviewed, or why
 not, in Decisions.
 
-### 8. Write and render the report
+### 8. Write the report
 
-Set the plan to `Awaiting Human Acceptance` and tick the acceptance checks
-that passed. Write `report.md` from the
-[report template](references/report-template.md). What the reader needs:
+If code changed after the verify run, run the verify command again on
+`HEAD`, so the report describes the commit the human accepts. Set the plan to
+`Awaiting Human Acceptance` and tick the acceptance checks that passed.
+Write `report.md` from the [report template](references/report-template.md).
+What the reader needs:
 
 - `RESULT: DELIVERED` (every check passed), `RESULT: NOT_DELIVERED` (the
   goal is not met or no check passed), or `RESULT: PARTIAL`, with why.
@@ -168,22 +181,23 @@ that passed. Write `report.md` from the
   findings with their tags.
 - Pending issues, each with a type such as `bug:high` and its backlog ID.
 
-Render it:
+Before presenting it, check the report against these, because the human
+reads it instead of the diff:
 
-```text
-python3 <skill-dir>/scripts/render_report.py trinary-workspace/rapid/RF-XXXX--<slug>
-```
+- The `RESULT:` line agrees with the check results.
+- Every plan acceptance check has a row, and no result is claimed without
+  evidence.
+- `review` and `reviewer` match what happened: `reviewer` names the reviewer
+  for `independent` and is `null` otherwise, and any review other than
+  `independent` says `Not independently reviewed.`
+- Each pending issue is either captured in the backlog or marked `-`.
 
-`<skill-dir>` is the folder containing this `SKILL.md`, not the project
-root. The renderer refuses only when the outcome, checks, review stamp, or
-pending issues are missing or contradict each other; format drift such as
-section order or table columns is a warning and the page is still written.
-[references/report.md](references/report.md) lists both. If Python 3 is
-unavailable, tell the human: `report.md` is the deliverable.
+The report is Markdown only; the template's section names help the human find
+things, but a section that does not apply can say `None`.
 
 ### 9. Commit and present
 
-Commit the implementation, plan, report, rendered report, new backlog items,
+Commit the implementation, plan, report, new backlog items,
 and any workspace README change together. End the commit message with a
 `Verified:` trailer naming what ran, for example
 `Verified: make e2e (passed)`, or `Verified: none`. With an ignored workspace,
@@ -194,10 +208,11 @@ pending issues, and ask them to accept or request changes.
 ### 10. Get human acceptance
 
 Only the human's explicit acceptance sets `Accepted`: record it with its UTC
-time, set `status: Accepted` in the plan and report, re-render, capture any
+time, set `status: Accepted` in the plan and report, capture any
 limitations they want kept as backlog items, and commit. If they request
-changes, record the request, return to `Implementing`, treat material changes
-as a plan change, and go through steps 5 to 9 again for the change. Changes
+changes, record the request, return the plan to `Implementing`, treat material
+changes as a plan change, and go through steps 5 to 9 again for the change.
+The report keeps `Awaiting Human Acceptance` until step 8 rewrites it. Changes
 after acceptance are a new rapid feature.
 
 ## Backlog
@@ -226,9 +241,13 @@ Rebuild state from the plan and repository, not from chat. Check the plan's
 - `Implementing`: compare ticked steps with `git status`, `git diff`, and
   `git log` since the plan commit. Verify partial work from the diff, tell
   the human what you found, and continue from the first unticked step. With
-  every step ticked, continue at step 6, or later if Decisions records the
-  verify run or review. If Human acceptance records a change request, follow
-  step 10.
+  every step ticked, continue at step 6, or at step 7 or 8 if Decisions
+  already records the verify run or the review. If Human acceptance records a
+  change request, follow step 10.
 - `Awaiting Human Acceptance`: confirm the report and implementation are
   committed, then step 10.
 - `Accepted`: finished; new requests are a new rapid feature.
+
+A plan with no `## Verify` section was written by trinary-rapid 1.x. Do not
+change it silently: ask the human to finish it on 1.1.0, or to approve adding
+`## Verify` and `## Review` as a plan change.

@@ -202,5 +202,10 @@ Consider running this through `trinary-agents` 1.2.0 itself: it doubles as the
 - In-flight 1.x features: 2.0.0 detects the 1.x layout (`handoffs/`
   folders), leaves it untouched, and asks the human to finish it on 1.2.0 or
   start it again.
+- Rapid's HTML report goes the same way as the dashboard: all final reports
+  are Markdown. `render_report.py`, its tests, `references/report.md` and
+  `assets/report/` are removed; this replaces rapid change 3 (loosening the
+  validator). The `test-skills` check stays, as it is required by the
+  ruleset, and runs any `skills/*/tests/` folder.
 - Work order: done directly on this branch, one commit per step, stopping
   before the measurement runs and the PR.

@@ -19,11 +19,9 @@ The skills are:
   has no scripts or tests.
 - [`skills/trinary-rapid/SKILL.md`](skills/trinary-rapid/SKILL.md): a
   lightweight companion for small features with one plan approval, a fixed
-  verify command, a review when the change alters behavior, a templated
-  report, and human acceptance. Its report renderer and
-  tests are in `skills/trinary-rapid/scripts/` and
-  `skills/trinary-rapid/tests/`; the report theme and pinned stylesheet are in
-  `skills/trinary-rapid/assets/report/`.
+  verify command, an independent review for code changes, a Markdown report,
+  and human acceptance. Its templates and reviewer brief are in
+  `skills/trinary-rapid/references/`; it has no scripts or tests.
 - [`skills/trinary-tweak/SKILL.md`](skills/trinary-tweak/SKILL.md): an
   interactive companion for small, ad hoc changes such as UI polish: the human
   iterates with the agent change by change, with no plan or per-change review,
@@ -45,20 +43,24 @@ The README describes the project layout and principles, and
   section becomes the release notes.
 - Keep each skill self-contained, easy to copy, and clear about its trigger,
   workflow, requirements, and limitations.
-- When adding a skill, also add it to the publish matrix and `test-skills`
-  job in `.github/workflows/publish-skills.yml`, the `SKILLS` tuple in
+- When adding a skill, also add it to the publish matrix in
+  `.github/workflows/publish-skills.yml`, the `SKILLS` tuple in
   `.github/scripts/validate_skill_versions.py`, `docs/skill-releases.md`, and
   the README skills table and install examples.
-- Run a skill's tests with
-  `python3 -m unittest discover -s skills/<skill>/tests`.
+- If a skill has tests, keep them in `skills/<skill>/tests/` and run them with
+  `python3 -m unittest discover -s skills/<skill>/tests`; the `test-skills`
+  check runs every such folder.
+- Workflow records and reports are Markdown. Do not add generated HTML
+  dashboards or reports.
 - Keep `trinary-rapid` statuses and conventions aligned with
   `trinary-agents`; change both deliberately when one changes.
 - Prefer ordinary Markdown and existing platform capabilities. Do not add a
   harness-specific dependency to the core workflow; document optional adapters
   separately.
 - Workflow changes must keep an independent reviewer, with fresh context, for
-  the finished work and for the tasks a plan marks as risky, and must keep
-  checks fixed at the plan commit. Never claim independent review when the
+  finished code changes and for the tasks a plan marks as risky, and must keep
+  checks fixed at the plan commit. A plan may choose `self-verified` only for
+  docs, copy, or configuration with no behavior change, with its reason. Never claim independent review when the
   same agent did the implementation: the review stamp is how the human sizes
   their own review.
 - Give every hard rule in a skill its reason in one clause, so a later model

@@ -110,12 +110,17 @@ cycles, and the files each expects to touch, which tells you what can run in
 parallel.
 
 Present the plan and tasks together; there is no separate task approval. On
-explicit approval, record it with its UTC time, set `status: Approved`, start
-`progress.md`, and commit the plan, tasks, progress log, workspace README, and
-any promoted backlog item. This is the **plan commit**; record its SHA in the
-first progress entry. If the workspace is ignored, record instead the SHA-256
-of the plan's `## Verify` section, so drift can be detected (this is weaker:
-it catches drift, not a deliberate edit to both).
+explicit approval, record it with its UTC time, set `status: Approved`, and
+commit the plan, tasks, workspace README, and any promoted backlog item. This
+is the **plan commit**. Then start `progress.md` with a `plan approved` entry
+holding the plan commit's SHA; it goes into the first task's commit, because a
+commit cannot record its own SHA.
+
+If the workspace is ignored, there is no plan commit. Record instead, in that
+first progress entry, the SHA-256 of the plan's `## Acceptance checks` and
+`## Verify` sections as approved, and how you computed it, so the same
+computation can detect drift later. This is weaker: it catches drift, not a
+deliberate edit to both the plan and the log.
 
 If the plan must change materially later, stop, explain, and get approval
 again; the new plan commit becomes the reference for checks.
@@ -149,8 +154,10 @@ the task.
 
 When every task is `done`, read the verify command from the plan commit
 (`git show <plan-sha>:<plan-path>`), not from the working tree, and run it.
-Append the commands, results, and evidence to the progress log. A failure is
-work to fix, not a check to edit.
+With an ignored workspace, first recompute the recorded hash; if it no longer
+matches, stop and ask the human, because the checks changed without approval.
+Append the commit you verified, the commands, results, and evidence to the
+progress log. A failure is work to fix, not a check to edit.
 
 ### 6. Review
 
@@ -172,11 +179,14 @@ ask the human whether to change the approach rather than patch again.
 Record each round in the progress log with the stamp `review: independent`. If
 the harness cannot start an independent reviewer, tell the human and ask
 whether to continue with `review: self-verified` or run the review in another
-session. If the human asks to skip review, stamp `review: skipped`.
+session; do not decide this alone, because it lowers what the stamp
+promises. If the human asks to skip review, stamp `review: skipped`.
 
 ### 7. Acceptance
 
-Set the plan to `Awaiting Human Acceptance`. Show the human the verify
+If code changed after the last verify run, run the verify command again on
+`HEAD`, so the evidence the human sees describes the commit they accept. Set
+the plan to `Awaiting Human Acceptance`. Show the human the verify
 result, the review stamp and findings, what changed, any limits, and the
 backlog items you captured. Only the human's explicit acceptance sets
 `Accepted`: record it with its UTC time, append an acceptance entry, and
@@ -214,12 +224,23 @@ Commit backlog changes with the next checkpoint on the current branch.
 
 ## Resuming
 
-Rebuild state from the records, not from chat: the plan's status and branch,
-`tasks.md`, `progress.md`, and `git log` and `git status` since the plan
-commit. Uncommitted changes may be an interrupted task; check them against
-the task before continuing. If records and repository disagree and the
-evidence does not settle it, ask the human. Append a short progress entry
-saying what you found.
+Rebuild state from the records, not from chat. Check the plan's `status` and
+that you are on its `branch`.
+
+- `Draft`: resume the interview from the plan's open questions, or present
+  the plan for approval.
+- `Approved` or `Implementing`: read `tasks.md`, `progress.md`, and
+  `git log` and `git status` since the plan commit. If the plan is approved
+  but no `plan approved` progress entry exists, find the plan commit in
+  `git log` and add it. Uncommitted changes may be an interrupted task; check
+  them against the task before continuing. Continue with the next unfinished
+  step: a task, the verify run, or a review round.
+- `Awaiting Human Acceptance`: confirm the work and progress log are
+  committed, then resume step 7.
+- `Accepted`: finished; new requests are a new feature.
+
+If records and repository disagree and the evidence does not settle it, ask
+the human. Append a short progress entry saying what you found.
 
 A feature folder with `tasks/*/handoffs/` was made by trinary-agents 1.x. Do
 not convert or edit it: tell the human it needs 1.2.0 to finish, or can be

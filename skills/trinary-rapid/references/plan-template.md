@@ -46,8 +46,8 @@ approval. Prefer commands that run the feature end to end.
 
 ## Review
 
-- independent — the change alters behavior. Or: self-verified — docs, copy, or
-  configuration with no behavior change; say why.
+- independent — any code change, refactors included. Or: self-verified — only
+  docs, copy, or configuration with no behavior change; say why.
 
 ## Steps
 

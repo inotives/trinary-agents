@@ -8,7 +8,11 @@ commits hold the detail.
 
 ## 2026-01-01T00:00:00Z — plan approved
 
-- Plan commit: `abc1234`, or `not committed (workspace ignored); Verify sha256: <hash>`
+- Plan commit: `abc1234`. This entry is committed with the first task, since
+  a commit cannot hold its own SHA.
+- Or, with an ignored workspace: `not committed`; sha256 of the approved
+  `## Acceptance checks` and `## Verify` sections: `<hash>`, computed with
+  `<how>`.
 - Tasks: T-0001 to T-0004. Per-task review: T-0001.
 
 ## 2026-01-01T00:00:00Z — T-0001 done
@@ -30,7 +34,7 @@ commits hold the detail.
 
 ## 2026-01-01T00:00:00Z — verify
 
-- Commands, read from plan commit `abc1234`: `make e2e`.
+- Commit verified: `9abcdef`. Commands, read from plan commit `abc1234`: `make e2e`.
 - Result: passed. Evidence: summary of the output, or where the log is.
 - Manual checks: method and result, or none.
 
