@@ -14,8 +14,10 @@ Claude's Skills settings.
 - The `validate-version-bumps` check runs on every pull request to `main` and
   should be required by the `Protect main` ruleset. The importable ruleset
   configuration is in `.github/rulesets/protect-main.json`.
-- The `test-skills` check runs each skill's supporting-tool tests on every pull
-  request to `main` and is also required by that ruleset.
+- The `test-skills` check runs the tests in every `skills/*/tests/` folder on
+  every pull request to `main` and is also required by that ruleset. It
+  passes when no skill has tests, so a skill with tests needs no workflow
+  change.
 - Merging to `main` runs the publishing workflow for every skill. It creates a
   release only for a version whose tag has not been published yet. Unchanged
   versions are skipped, so unrelated repository merges do not create duplicate
