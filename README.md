@@ -147,10 +147,8 @@ approach. Tasks the plan marks as risky (auth or permissions, CI workflows,
 migrations, release or install scripts, and the first task that sets a
 pattern) also get their own review before dependent tasks start.
 
-Why this shape: per-task review and fixed project-manager, worker, and
-reviewer roles were built for earlier models. On current models they cost
-tokens and time without improving results; see
-[the revamp plan](docs/revamp-plan-unhobbling.md) for the evidence.
+Why it works this way, and what changed from 1.x, is in
+[Why 2.0](#why-20).
 
 ### Decision flow
 
@@ -190,6 +188,82 @@ Each item is one Markdown file in
 Backlog changes are committed with the next workflow checkpoint on the current
 branch, so items captured on an unmerged feature branch only appear on other
 branches after it merges.
+
+## Why 2.0
+
+Trinary Agents 1.x and Trinary Rapid 1.x were built around what earlier
+models needed: a project manager, a worker, and a reviewer for every task,
+seven task statuses, four handoff templates, and many rules with no reason
+given. Version 2.0 removes the structure that current models no longer
+need, and keeps what is a human choice or a hard limit.
+
+### What prompted it
+
+Three Anthropic engineering posts describe how the Claude Code team builds
+and checks code with agents today:
+
+- [Unhobbling agent harnesses](https://claude.dev/blog/unhobbling-agent-harnesses/)
+  (December 2026). Structure that helped older models over-constrains newer
+  ones. On Anthropic's toy support-desk benchmark, a reviewer on every tool
+  call raised cost per ticket by 89% with no gain in accuracy. Give the goal, the reasons, and what
+  "done" means; run one check on finished work; avoid fixed roles that
+  mirror an org chart; keep required approvals and hard limits.
+- [How the Claude Code team does code review](https://claude.dev/blog/solving-code-review-at-anthropic/)
+  (October 2026). Findings are tagged by severity. Agent-reviews-agent loops
+  do not converge on their own: cap rounds at three, re-review only the new
+  diff, flag a class of bug rather than one line, and never repeat a finding.
+- [How the Claude Code team thinks about verification](https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/)
+  (November 2026). Verification means running the change end to end. A
+  change cannot modify its own checks. Every commit says how it was
+  verified, and "none" is a valid answer.
+
+### What this repository's own records showed
+
+The two Trinary Agents features run on this repository in October 2026 (7
+tasks) produced 34 handoff files and 16,824 words of workflow records, about
+2,400 words per task. 53% of the handoffs were the project manager recording
+dispatches and status changes. Six of the seven tasks passed review on the
+first try. The seventh, the scaffold that later tasks built on, had three
+blocking findings, all gaps that would have spread into the tasks after it.
+
+Review earned its keep once, on the task that set the pattern for the rest.
+That argues for review sized by risk, not for no review.
+
+### What changed, and why
+
+| 1.x | 2.0 | Why |
+| --- | --- | --- |
+| A reviewer for every task | One review of the whole feature, plus per-task review for risky tasks | Per-task review mostly confirmed good work; the one real catch was a pattern-setting task, which 2.0 still reviews on its own. |
+| The reviewer reran the worker's checks | The verify command runs once; the reviewer reads its output and reruns only what it doubts | Checks fixed in advance, with stamped results, remove the need to rerun everything on trust. |
+| Checks lived in the plan on the working branch | Checks are fixed at the plan commit and read from there | A change that can edit its own checks can pass them without being right. |
+| Project manager, worker, and reviewer roles | The main agent builds; subagents for their own context or parallel work | Handing every task to a fresh worker mostly repeats context the main agent already has. |
+| One task at a time | Ready tasks may run in parallel when their files do not overlap | Waiting gained nothing when the tasks could not conflict. |
+| Per-role handoff files, seven statuses, a dashboard | One `tasks.md`, one append-only `progress.md`, four statuses, Markdown reports only | Over half the records were bookkeeping; the plan, task list, and log are enough to resume. |
+| Review findings without severity | `Important`, `Nit`, `Pre-existing`; only `Important` blocks; at most three rounds | Untagged findings do not converge; the cap sends a stuck approach back to the human. |
+| Rapid: always one independent review | Independent for every code change; `self-verified` only for docs, copy, or configuration | A reviewer of a docs change mostly re-reads what the verify command proved; code always gets a second pair of eyes. |
+| Rapid: an HTML report and a strict validator | A Markdown report the agent checks itself | Format validation cost turns without helping the reader. |
+| 5,293 and 3,172 words; 68 and 31 uses of "never / do not / only" | Under 2,000 words each; every hard rule says why | Rules without reasons cannot tell a newer model when they stop applying. |
+
+### What stayed
+
+- Plan approval before any project file changes, and explicit human
+  acceptance at the end: these are the human's decisions, not model crutches.
+- No push, merge, or acceptance without the human asking.
+- One fresh-context review of finished code, and never calling self-verified
+  work independently reviewed.
+- The three-round cap, durable records that let a new session resume, the
+  backlog, and the one-question-at-a-time interview, which is how the human
+  prefers to be asked.
+
+### Caveats
+
+The evidence is a small sample: two features, seven tasks, all on this
+repository. Anthropic's figures describe its own systems. The plan is to run
+the same small feature through 1.x and 2.0 and compare cost, time, review
+rounds, and whether a bug reaches the human's acceptance check. The full
+reasoning and the human's decisions are in
+[the revamp plan](docs/revamp-plan-unhobbling.md), and a longer write-up is
+[on the author's blog](https://inotives.github.io/notes/2026-12-14-unhobbling-trinary-agents).
 
 ### Upgrading from 1.x
 
@@ -299,8 +373,9 @@ tokens. CodeGraph is most useful when the repository has an index.
 
 If an optional search or planning skill is unavailable, use the repository's
 normal search, file-reading, and interview workflow. If the harness cannot
-delegate an independent reviewer, the skills say so and record the work as
-`self-verified`; they never call it independently reviewed.
+delegate an independent reviewer, the skills tell the human and ask whether
+to continue as `self-verified` or run the review in another session; they
+never call self-verified work independently reviewed.
 
 ## Workflow Records
 
@@ -319,7 +394,7 @@ repository; the directory is ignored by this repo's `.gitignore`.
 
 - Keep the smallest complete implementation.
 - Keep the core workflow independent of any one agent harness.
-- Prefer ordinary Markdown and existing platform capabilities over new services or dependencies.
+- Prefer ordinary Markdown and existing platform capabilities over new services or dependencies; records and reports are Markdown.
 - Keep each skill independently understandable and copyable.
 - Document capability limits and never claim checks that were not run.
 - Give every hard rule its reason, so the next model upgrade can tell when it
