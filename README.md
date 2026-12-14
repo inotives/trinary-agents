@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  Human-approved plans, dependency-aware tasks, independent review, and durable Markdown handoffs.
+  Human-approved plans, checks fixed up front, one independent review of the finished work, and a durable Markdown record.
 </p>
 
 <p align="center">
@@ -26,11 +26,13 @@
 
 ## What This Repository Contains
 
-`trinary-agents` is a focused home for skills and supporting tools for a
-project-manager, worker, and reviewer workflow. The core workflow uses ordinary
-Markdown files so plans, tasks, and handoffs remain readable across agent
-harnesses. It aims to work with Codex, Claude, Pi, OpenCode, and other agents
-that provide delegation capabilities.
+`trinary-agents` is a focused home for skills and supporting tools for
+delivering feature work with agents under human approval: a plan the human
+approves, checks fixed before the work starts, one independent review of the
+finished work, and a record any session can resume from. The workflow uses
+ordinary Markdown files so plans, tasks, and progress stay readable across
+agent harnesses. It aims to work with Codex, Claude, Pi, OpenCode, and other
+agents that provide delegation capabilities.
 
 Harness-specific discovery or installation instructions can be added alongside
 the core skills without making those integrations requirements of the workflow.
@@ -44,7 +46,7 @@ for workflow state and also supports Markdown storage.
 Even with that tooling, I found the initial setup could feel difficult, and
 ad-hoc tasks could feel disconnected from the ongoing workflow. That experience
 led me to express the tri-agent workflow as portable skills with plain Markdown
-plans, task records, and handoff logs. The goal is to make the workflow easier
+plans, task records, and progress logs. The goal is to make the workflow easier
 to start and keep its activity visible in the project, without requiring a
 dedicated runtime or database.
 
@@ -75,8 +77,8 @@ that skill's `VERSION`; GitHub checks this before allowing the merge. See the
 
 | Skill | What it does |
 | --- | --- |
-| [Trinary Agents](skills/trinary-agents/SKILL.md) | Plan feature work, track dependencies, coordinate implementation and independent review, and preserve decisions in Markdown handoffs. |
-| [Trinary Rapid](skills/trinary-rapid/SKILL.md) | Deliver a small, well-bounded feature or fix fast: a short interview, one plan approval, one independent review, a templated report rendered to HTML, and a final human acceptance. |
+| [Trinary Agents](skills/trinary-agents/SKILL.md) | Plan multi-task feature work, track dependencies, verify once against checks fixed at the plan commit, review the finished feature independently (and risky tasks on their own), and keep one progress log. |
+| [Trinary Rapid](skills/trinary-rapid/SKILL.md) | Deliver a small, well-bounded feature or fix fast: a short interview, one plan approval with a fixed verify command, an independent review when the change alters behavior, a report rendered to HTML, and a final human acceptance. |
 | [Trinary Tweak](skills/trinary-tweak/SKILL.md) | Iterate on small, ad hoc changes such as UI polish: ask, check, give feedback, repeat, with a checkpoint per kept change and a session record and handoff at the end. |
 | [Trinary Workspace Backup](skills/trinary-workspace-backup/SKILL.md) | Back up, verify, and restore `trinary-workspace/` through a connected Google Drive integration. |
 
@@ -119,28 +121,43 @@ For the Claude app (not Claude Code), download the skill ZIP from GitHub
 Releases and upload it from **Customize → Skills**. See Anthropic's guide to
 [using skills in Claude](https://support.claude.com/en/articles/12512180-use-skills).
 
-Claude Code runs the worker and reviewer as separate sub-agents through its
-`Agent` tool, which satisfies the independent review gate.
+Claude Code runs the reviewer as a separate sub-agent with fresh context
+through its `Agent` tool, which satisfies the independent review.
 
 ## How the Workflow Works
 
-![Trinary Agents workflow from human-approved plan through project manager, worker, independent reviewer, Markdown task records, and the optional monitoring dashboard](assets/trinary-agents-workflow.svg)
+![Trinary Agents workflow: the human approves the plan and tasks once; the plan commit fixes the checks, verify command and risky tasks; the main agent builds, with subagents for their own context or parallel work and per-task review for risky tasks; the verify command runs once from the plan commit; one fresh-context review covers the whole feature for at most three rounds; the human accepts. Records are the plan, tasks.md, progress.md and the backlog.](assets/trinary-agents-workflow.svg)
 
-The human approves the feature plan once. The project manager then breaks it
-into dependency-aware tasks, validates the task graph, commits the plan and task
-baseline, and dispatches ready work. There is no separate approval for the task
-breakdown; material changes to the approved scope still need human approval.
+The human answers an interview, one question at a time, and approves the plan
+and its task list once. The plan fixes the acceptance checks and a verify
+command at the **plan commit**: the work cannot edit the checks that judge it,
+and changing one is a plan change the human approves.
+
+The main agent then builds the tasks in dependency order. It hands a task to a
+subagent when the task needs its own context, or runs ready tasks in parallel
+when they touch different files. Each finished task is committed with a
+`Verified:` trailer naming what ran.
+
+When every task is done, the verify command runs once, read from the plan
+commit. One reviewer with fresh context then reviews the whole feature. Its
+findings are tagged `Important` (blocks), `Nit`, or `Pre-existing` (goes to
+the backlog); after the first round it sees only the new diff, and after three
+rounds with Important findings left the human is asked whether to change the
+approach. Tasks the plan marks as risky (auth or permissions, CI workflows,
+migrations, release or install scripts, and the first task that sets a
+pattern) also get their own review before dependent tasks start.
+
+Why this shape: per-task review and fixed project-manager, worker, and
+reviewer roles were built for earlier models. On current models they cost
+tokens and time without improving results; see
+[the revamp plan](docs/revamp-plan-unhobbling.md) for the evidence.
 
 ### Decision flow
 
-The project manager runs one task at a time through the loop below. Any point
-that needs a human decision (marked **H**) pauses the whole feature until the
-human responds; when a specific task needs the decision, it is set to
-`blocked`. Out-of-scope follow-ups and
-acceptance limitations go to the backlog, where the human can later promote
-one into the next feature plan.
+Points marked **H** need the human. A blocked task waits for the human's
+answer; work the answer cannot change may continue.
 
-![Trinary Agents decision flow: a feature request or promoted backlog item starts a feature branch; the project manager interviews the human until the plan is decision-complete and approved, decomposes it into tasks, then loops — pausing for the human when a task is blocked, dispatching one ready task to a worker, sending completed work to an independent reviewer, allowing up to three rework rounds, and committing each approved task — until every task is done and the human accepts the feature](assets/trinary-agents-decision-flow.svg)
+![Trinary Agents decision flow: a feature request or backlog item starts a branch; the agent interviews the human, writes the plan and tasks, and the human approves; the plan commit fixes the checks; the agent picks ready tasks, builds, checks and commits each, asks the human when blocked, and reviews risky tasks before dependents start; when all are done it verifies once from the plan commit, runs one feature review with up to three rounds, and asks the human to accept or request changes](assets/trinary-agents-decision-flow.svg)
 
 ### Backlog
 
@@ -150,20 +167,19 @@ Each item is one Markdown file in
 `bug`; the template and rules are in the skill's `SKILL.md`.
 
 - **Capture.** Items come from the human ("add this to the backlog"), from
-  `Follow-ups` in worker and reviewer handoffs, and from limitations found
-  during feature acceptance. The project manager writes every item and tells
-  the human which ones it added. Follow-ups never change the current task's
+  `Pre-existing` review findings, and from out-of-scope issues found while
+  building or during acceptance. They never change the current feature's
   scope.
-- **Discuss.** Ask to go through the backlog and the project manager lists the
+- **Discuss.** Ask to go through the backlog and the agent lists the
   `open` and `discussing` items. Pick one to shape; each discussion round is
   appended to the item with the human's input preserved.
 - **Promote or drop.** Only the human chooses an item for the next feature. The
-  project manager starts a new feature branch, uses the item's notes to seed the
+  agent starts a new feature branch, uses the item's notes to seed the
   plan interview, records the item as the plan's `origin`, and marks the item
   `promoted`. Items the human rejects are marked `dropped` with the reason.
   Items are never deleted.
 - **Bugs.** A bug goes to the backlog only when it is outside the current
-  work: a bug in the task under review is a reviewer finding, and one that
+  work: a bug in the current change is a review finding, and one that
   stops the feature is a blocker. A bug item records reproduction steps and
   expected versus actual behavior. When promoted, the plan interview focuses
   on reproduction and impact, a small fix can be a single-task plan on a
@@ -174,44 +190,27 @@ Backlog changes are committed with the next workflow checkpoint on the current
 branch, so items captured on an unmerged feature branch only appear on other
 branches after it merges.
 
-For any feature with one or more valid task READMEs, the skill generates a
-read-only dashboard for monitoring task status, dependencies, progress, and
-handoff activity. Task READMEs remain the source of truth. Each task card has a
-top-right details button that opens the full task README in the same sidebar
-used for handoff details.
-Dashboard generation requires Python 3 and uses only the standard library; no
-Python packages need to be installed. Check availability with
-`python3 --version`. The skill bundles its DaisyUI stylesheet and embeds it in
-each generated dashboard. The page uses browser-native DOM and SVG APIs and
-makes no third-party runtime requests. See the skill's
-[`SKILL.md`](skills/trinary-agents/SKILL.md) for when to generate it and the
-[dashboard reference](skills/trinary-agents/references/dashboard.md) for setup
-and page details.
+### Upgrading from 1.x
 
-## Trinary Agents UI Dashboard
-
-![Trinary Agents task dashboard showing completion, dependency map, task lanes, and handoff activity](assets/trinary-agents-dashboard-ui.png)
-
-When a feature is complete, its latest `dashboard.html` can serve as a
-self-contained report to share or archive. It shows task outcomes and
-implementation/review summaries, plus a timestamped timeline of every handoff
-with its role, recipient, outcome, and summary. Regenerate the dashboard after
-task status or dependency changes and after adding or changing a timestamped
-handoff. The task READMEs and handoff files remain the full, canonical record.
+Trinary Agents 2.0.0 changes the workspace format: task folders and per-role
+handoff files are replaced by `tasks.md` and `progress.md`, and the dashboard
+is removed. Features started on 1.x (folders with `tasks/*/handoffs/`) are not
+converted; finish them on 1.2.0 or start them again.
 
 ## Trinary Rapid
 
 Trinary Rapid is a lightweight companion to Trinary Agents for small,
 well-bounded features and fixes. Use it when the change fits in about five
 steps and does not span many modules: the agent interviews you one question at a
-time, gets one plan approval, implements the plan itself (with optional
-subagents for independent steps), runs one independent review, writes a
-report, and asks the human to accept the result. There are no task folders,
-per-task handoffs, or dashboards. Use the
-full Trinary Agents workflow for multi-module work, longer plans, interviews
-that need more than about five questions, or when you want a dependency-tracked
-project-manager, worker, and reviewer loop. Rapid recommends switching when
-one of those conditions applies; the human decides.
+time, gets one plan approval with a verify command fixed at the plan commit,
+implements the plan itself (with optional subagents for independent steps),
+verifies once, writes a report, and asks the human to accept the result. The
+plan says whether the change gets an independent review: changes that alter
+behavior do; docs, copy, or configuration with no behavior change may finish
+`self-verified`, which the report states plainly. Use the full Trinary Agents
+workflow for multi-module work, longer plans, interviews that need more than
+about five questions, or dependency-tracked tasks. Rapid recommends switching
+when one of those conditions applies; the human decides.
 
 Each rapid feature lives in its own folder in the shared workspace:
 
@@ -235,10 +234,11 @@ status mirrors the plan's. After the report is committed, only the human's
 explicit acceptance sets `Accepted`, recorded in a final acceptance commit;
 requested changes return the plan to `Implementing`.
 
-The skill's renderer validates `report.md` against the template and writes a
-self-contained `report.html` with an embedded stylesheet and no network
-requests. The page uses the Trinary Agents dashboard palette in dark and light
-themes, with a header button to switch between them; the palette lives in
+The skill's renderer writes a self-contained `report.html` with an embedded
+stylesheet and no network requests. It refuses only when the outcome, check
+results, review stamp, or pending issues are missing or contradict each
+other; format drift such as section order or table columns is a warning. The
+page has dark and light themes, with a header button to switch between them; the palette lives in
 `assets/report/report-theme.css`. It requires Python 3 and uses only the
 standard library. If Python 3 is unavailable, `report.md` remains the
 deliverable. When `trinary-workspace/`
@@ -289,7 +289,7 @@ capabilities can help with other steps when available:
 | --- | --- | --- |
 | Explore a larger codebase | `context-mode` | Search and summarize repository context without loading large files into the conversation. |
 | Navigate symbols and call paths | CodeGraph | Locate relevant code relationships when the repository has an index. |
-| Implement and review tasks independently | The active harness's agent delegation feature | Assign worker and reviewer roles to different agents. Independent delegation is needed to perform the independent review gate. |
+| Review independently, or work in parallel | The active harness's agent delegation feature | Run the reviewer with fresh context, and run independent tasks in parallel. Independent delegation is needed for the independent review. |
 
 Sub-agents usually start with little or no repository context. Without
 `context-mode` and CodeGraph, they may scan broad parts of the codebase again for
@@ -300,13 +300,13 @@ tokens. CodeGraph is most useful when the repository has an index.
 
 If an optional search or planning skill is unavailable, use the repository's
 normal search, file-reading, and interview workflow. If the harness cannot
-delegate an independent reviewer, follow the capability boundary in the core
-skill and ask the human how to proceed.
+delegate an independent reviewer, the skills say so and record the work as
+`self-verified`; they never call it independently reviewed.
 
 ## Workflow Records
 
-The Trinary Agents workflow stores its backlog, feature plans, task briefs, and
-handoffs in a `trinary-workspace/` directory at the target project's repository
+The Trinary Agents workflow stores its backlog, feature plans, task lists, and
+progress logs in a `trinary-workspace/` directory at the target project's repository
 root. Backlog items capture ideas, bugs, and review follow-ups, hold the discussion
 that shapes them, and are promoted into a new feature plan when the human
 chooses one. Trinary Rapid keeps its features in `trinary-workspace/rapid/`,
@@ -323,6 +323,8 @@ repository; the directory is ignored by this repo's `.gitignore`.
 - Prefer ordinary Markdown and existing platform capabilities over new services or dependencies.
 - Keep each skill independently understandable and copyable.
 - Document capability limits and never claim checks that were not run.
+- Give every hard rule its reason, so the next model upgrade can tell when it
+  stops applying, and prune rules that no longer earn their place.
 
 ## License
 

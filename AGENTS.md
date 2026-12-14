@@ -2,21 +2,25 @@
 
 ## About this project
 
-`trinary-agents` is a focused collection of skills for coordinating agent teams
-through human-approved feature plans, dependency-aware tasks, implementation,
-independent review, and durable Markdown handoffs. The core workflow is designed
+`trinary-agents` is a focused collection of skills for delivering feature work
+with agents through human-approved plans, checks fixed at the plan commit,
+dependency-aware tasks, one independent review of the finished work, and a
+durable Markdown record. The core workflow is designed
 to work across agent harnesses such as Codex, Claude, Pi, and OpenCode. Keep its
 instructions independent of any one vendor, CLI, or runtime.
 
 The skills are:
 
 - [`skills/trinary-agents/SKILL.md`](skills/trinary-agents/SKILL.md): the core
-  project-manager, worker, and reviewer workflow. Its optional dashboard
-  generator and tests are in `skills/trinary-agents/scripts/` and
-  `skills/trinary-agents/tests/`.
+  workflow for multi-task features: one plan approval, a verify command fixed
+  at the plan commit, the main agent building with subagents when useful, one
+  feature review plus per-task review for risky tasks, and a progress log. Its
+  templates and reviewer brief are in `skills/trinary-agents/references/`; it
+  has no scripts or tests.
 - [`skills/trinary-rapid/SKILL.md`](skills/trinary-rapid/SKILL.md): a
-  lightweight companion for small features with one plan approval, one
-  review, a templated report, and human acceptance. Its report renderer and
+  lightweight companion for small features with one plan approval, a fixed
+  verify command, a review when the change alters behavior, a templated
+  report, and human acceptance. Its report renderer and
   tests are in `skills/trinary-rapid/scripts/` and
   `skills/trinary-rapid/tests/`; the report theme and pinned stylesheet are in
   `skills/trinary-rapid/assets/report/`.
@@ -52,9 +56,13 @@ The README describes the project layout and principles, and
 - Prefer ordinary Markdown and existing platform capabilities. Do not add a
   harness-specific dependency to the core workflow; document optional adapters
   separately.
-- Preserve the project-manager, worker, and independent-review boundaries in
-  workflow changes. Do not claim independent review when the same agent did the
-  implementation.
+- Workflow changes must keep an independent reviewer, with fresh context, for
+  the finished work and for the tasks a plan marks as risky, and must keep
+  checks fixed at the plan commit. Never claim independent review when the
+  same agent did the implementation: the review stamp is how the human sizes
+  their own review.
+- Give every hard rule in a skill its reason in one clause, so a later model
+  can tell when it stops applying.
 - Update affected documentation and focused checks when behavior changes. Run
   only checks relevant to the change, and report exactly what ran.
 - Keep changes scoped to the request. Do not commit, push, or publish unless

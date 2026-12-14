@@ -1,6 +1,6 @@
 # Revamp plan: unhobbling trinary-agents and trinary-rapid
 
-Status: decided 2026-12-14; in progress on branch `revamp/unhobbling`. Written 2026-12-14 against `trinary-agents`
+Status: decided and implemented 2026-12-14 on branch `revamp/unhobbling` (trinary-agents 2.0.0, trinary-rapid 2.0.0); measurement runs pending. Written 2026-12-14 against `trinary-agents`
 1.2.0 and `trinary-rapid` 1.1.0. `trinary-tweak` and
 `trinary-workspace-backup` are out of scope.
 
