@@ -11,8 +11,8 @@ commits hold the detail.
 - Plan commit: `abc1234`. This entry is committed with the first task, since
   a commit cannot hold its own SHA.
 - Or, with an ignored workspace: `not committed`; sha256 of the approved
-  `## Acceptance checks` and `## Verify` sections: `<hash>`, computed with
-  `<how>`.
+  `## Acceptance checks` and `## Verify` sections, with every `[x]` read as
+  `[ ]`: `<hash>`, computed with `<how>`.
 - Tasks: T-0001 to T-0004. Per-task review: T-0001.
 
 ## 2026-01-01T00:00:00Z — T-0001 done

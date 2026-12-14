@@ -28,8 +28,8 @@ repository.
   the reviewer reads its output and reruns only what it doubts. The plan
   commit's SHA is recorded in the first progress entry, committed with the
   first task. With an ignored workspace, a SHA-256 of the approved
-  `## Acceptance checks` and `## Verify` sections is recorded instead and
-  checked before verifying.
+  `## Acceptance checks` and `## Verify` sections (with ticks ignored) is
+  recorded instead and checked before verifying.
 - The main agent builds the feature. Subagents are used when a task needs its
   own context, or to run ready tasks in parallel when their files do not
   overlap. The project-manager, worker, and reviewer roles are gone.

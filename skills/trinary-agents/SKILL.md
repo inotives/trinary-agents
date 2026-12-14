@@ -10,8 +10,8 @@ approved, checks that were fixed before the work started, one fresh-context
 review, and a short record that lets any session pick the work up again. Keep
 that record in the target repository's root-level `trinary-workspace/`.
 
-The workflow is written as goals and reasons, not a state machine. Plan your own
-work inside it. The hard limits are in the next section; each says why it holds.
+The workflow gives goals and reasons, not a state machine: plan your own work
+inside it, within the hard limits below.
 
 ## Hard limits
 
@@ -105,9 +105,8 @@ What the plan must give the implementer and reviewer:
   there spreads or ships before the feature review can catch it. Add others
   with a reason.
 
-Tasks are small and verifiable, with `depends_on` forming a graph without
-cycles, and the files each expects to touch, which tells you what can run in
-parallel.
+Tasks are small and verifiable, with `depends_on` (no cycles) and the files
+each expects to touch, which shows what can run in parallel.
 
 Present the plan and tasks together; there is no separate task approval. On
 explicit approval, record it with its UTC time, set `status: Approved`, and
@@ -116,11 +115,11 @@ is the **plan commit**. Then start `progress.md` with a `plan approved` entry
 holding the plan commit's SHA; it goes into the first task's commit, because a
 commit cannot record its own SHA.
 
-If the workspace is ignored, there is no plan commit. Record instead, in that
-first progress entry, the SHA-256 of the plan's `## Acceptance checks` and
-`## Verify` sections as approved, and how you computed it, so the same
-computation can detect drift later. This is weaker: it catches drift, not a
-deliberate edit to both the plan and the log.
+With an ignored workspace there is no plan commit. Record instead, in that
+entry, the SHA-256 of the plan's `## Acceptance checks` and
+`## Verify` sections as approved, with every `[x]` read as `[ ]` so ticking a
+check does not change it, and how you computed it, so the same computation
+can detect drift later. It catches drift, not a deliberate edit to both.
 
 If the plan must change materially later, stop, explain, and get approval
 again; the new plan commit becomes the reference for checks.
@@ -147,8 +146,7 @@ message with a `Verified:` trailer naming what ran, for example
 If the task is marked for per-task review, run that review (step 6) before
 dependent tasks start, so they do not build on a flaw.
 
-Out-of-scope ideas and bugs found along the way go to the backlog, not into
-the task.
+Out-of-scope ideas and bugs go to the backlog, not into the task.
 
 ### 5. Verify once
 
@@ -156,6 +154,7 @@ When every task is `done`, read the verify command from the plan commit
 (`git show <plan-sha>:<plan-path>`), not from the working tree, and run it.
 With an ignored workspace, first recompute the recorded hash; if it no longer
 matches, stop and ask the human, because the checks changed without approval.
+If it matches, read the verify command from the plan in the working tree.
 Append the commit you verified, the commands, results, and evidence to the
 progress log. A failure is work to fix, not a check to edit.
 

@@ -17,8 +17,8 @@ the repository.
   tree, and again on `HEAD` if review fixes changed code; changing it is a
   plan change. The plan commit's SHA is recorded in Decisions and committed
   with the implementation. With an ignored workspace, a SHA-256 of the
-  approved `## Acceptance checks` and `## Verify` sections is recorded
-  instead and checked before verifying.
+  approved `## Acceptance checks` and `## Verify` sections (with ticks
+  ignored) is recorded instead and checked before verifying.
 - The plan has a `## Review` decision. Every code change, refactors
   included, keeps one independent review; only docs, copy, or configuration
   with no behavior change may finish `self-verified`, with the reason given
@@ -36,7 +36,7 @@ the repository.
   request until the report is rewritten.
 - Implementation commits end with a `Verified:` trailer naming what ran, or
   `Verified: none`.
-- `SKILL.md` is rewritten as goals, reasons, and hard limits (1,997 words,
+- `SKILL.md` is rewritten as goals, reasons, and hard limits (1,999 words,
   from 3,172). Templates are linked from `references/` instead of being
   repeated inline, and the backlog item template moves to
   `references/backlog-item-template.md`.

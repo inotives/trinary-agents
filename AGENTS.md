@@ -60,9 +60,9 @@ The README describes the project layout and principles, and
 - Workflow changes must keep an independent reviewer, with fresh context, for
   finished code changes and for the tasks a plan marks as risky, and must keep
   checks fixed at the plan commit. A plan may choose `self-verified` only for
-  docs, copy, or configuration with no behavior change, with its reason. Never claim independent review when the
-  same agent did the implementation: the review stamp is how the human sizes
-  their own review.
+  docs, copy, or configuration with no behavior change, with its reason. Never
+  claim independent review when the same agent did the implementation: the
+  review stamp is how the human sizes their own review.
 - Give every hard rule in a skill its reason in one clause, so a later model
   can tell when it stops applying.
 - Update affected documentation and focused checks when behavior changes. Run

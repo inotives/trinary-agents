@@ -10,7 +10,7 @@ checks fixed up front, one implementation pass, one verify run, a review when
 the change needs one, a short report, and the human's acceptance. Keep the
 record in the target repository's root-level `trinary-workspace/rapid/`.
 
-The workflow is written as goals and reasons. Plan your own work inside it.
+The workflow gives goals and reasons; plan your own work inside it.
 
 ## Hard limits
 
@@ -34,7 +34,7 @@ The workflow is written as goals and reasons. Plan your own work inside it.
 ```text
 trinary-workspace/
 ├── README.md                     # what the folder holds; `Project name: <name>`
-├── backlog/BL-XXXX--<slug>.md     # ideas and bugs for later, shared with trinary-agents
+├── backlog/BL-XXXX--<slug>.md     # ideas and bugs for later
 └── rapid/RF-XXXX--<slug>/
     ├── README.md                 # the plan: scope, decisions, checks, verify, steps
     └── report.md                 # the report
@@ -115,10 +115,11 @@ and commit the plan, workspace README, and any promoted backlog item. This is
 the **plan commit**. Then record its SHA in Decisions; that line goes into the
 implementation commit, because a commit cannot record its own SHA.
 
-If the workspace is ignored, there is no plan commit. Record instead, in
+With an ignored workspace there is no plan commit. Record instead, in
 Decisions, the SHA-256 of the plan's `## Acceptance checks` and `## Verify`
-sections as approved, and how you computed it, so the same computation can
-detect drift later. This catches drift, not a deliberate edit to both.
+sections as approved, with every `[x]` read as `[ ]` so ticking a check does
+not change it, and how you computed it, so the same computation can detect
+drift later. This catches drift, not a deliberate edit to both.
 
 If the plan must change materially later, stop, explain, and get approval
 again.
@@ -131,15 +132,15 @@ who did what in Decisions. After each step, tick it with a one-line note:
 what changed and which checks ran, for example
 `- [x] 2. Add config parser — added src/config.py; ran pytest tests/test_config.py (passed)`.
 
-Out-of-scope ideas and bugs go to Pending issues in the report, not into the
-current scope.
+Out-of-scope ideas and bugs go to Pending issues, not into the scope.
 
 ### 6. Verify once
 
 Read the verify command from the plan commit (`git show <plan-sha>:<plan-path>`),
 not from the working tree, and run it. With an ignored workspace, first
-recompute the recorded hash (before ticking any check); if it no longer
-matches, stop and ask the human, because the checks changed without approval.
+recompute the recorded hash; if it no longer matches, stop and ask the human,
+because the checks changed without approval. If it matches, read the verify
+command from the plan in the working tree.
 Record in Decisions the commit you verified and the result, and keep the
 output for the report. A failure is work to fix, not a check to edit.
 
@@ -181,8 +182,8 @@ What the reader needs:
   findings with their tags.
 - Pending issues, each with a type such as `bug:high` and its backlog ID.
 
-Before presenting it, check the report against these, because the human
-reads it instead of the diff:
+Before presenting it, check these, because the human reads the report
+instead of the diff:
 
 - The `RESULT:` line agrees with the check results.
 - Every plan acceptance check has a row, and no result is claimed without
@@ -192,8 +193,7 @@ reads it instead of the diff:
   `independent` says `Not independently reviewed.`
 - Each pending issue is either captured in the backlog or marked `-`.
 
-The report is Markdown only; the template's section names help the human find
-things, but a section that does not apply can say `None`.
+A section that does not apply says `None`.
 
 ### 9. Commit and present
 
@@ -242,7 +242,8 @@ Rebuild state from the plan and repository, not from chat. Check the plan's
   `git log` since the plan commit. Verify partial work from the diff, tell
   the human what you found, and continue from the first unticked step. With
   every step ticked, continue at step 6, or at step 7 or 8 if Decisions
-  already records the verify run or the review. If Human acceptance records a
+  already records a verify run or review made after the latest change
+  request. If Human acceptance records a
   change request, follow step 10.
 - `Awaiting Human Acceptance`: confirm the report and implementation are
   committed, then step 10.

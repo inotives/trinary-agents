@@ -205,17 +205,17 @@ approves adding the two sections as a plan change.
 ## Trinary Rapid
 
 Trinary Rapid is a lightweight companion to Trinary Agents for small,
-well-bounded features and fixes. Use it when the change fits in about five
-steps and does not span many modules: the agent interviews you one question at a
+well-bounded features and fixes. Use it when the change fits in about five steps
+and does not span many modules: the agent interviews you one question at a
 time, gets one plan approval with a verify command fixed at the plan commit,
 implements the plan itself (with optional subagents for independent steps),
 verifies once, writes a report, and asks the human to accept the result. The
 plan says whether the change gets an independent review: every code change
 does, refactors included; only docs, copy, or configuration with no behavior
-change may finish `self-verified`, which the report states plainly. Use the full Trinary Agents
-workflow for multi-module work, longer plans, interviews that need more than
-about five questions, or dependency-tracked tasks. Rapid recommends switching
-when one of those conditions applies; the human decides.
+change may finish `self-verified`, which the report states plainly. Use the
+full Trinary Agents workflow for multi-module work, longer plans, interviews
+that need more than about five questions, or dependency-tracked tasks. Rapid
+recommends switching when one of those conditions applies; the human decides.
 
 Each rapid feature lives in its own folder in the shared workspace:
 
@@ -234,17 +234,18 @@ completed steps. Each pending issue has a Type such as `bug:high` or
 
 Plan statuses match Trinary Agents feature plans: `Draft`, `Approved`,
 `Implementing`, `Awaiting Human Acceptance`, and `Accepted`. The report's
-status is `Awaiting Human Acceptance` until the human accepts. After the report is committed, only the human's
-explicit acceptance sets `Accepted`, recorded in a final acceptance commit;
-requested changes return the plan to `Implementing`.
+status is `Awaiting Human Acceptance` until the human accepts. After the
+report is committed, only the human's explicit acceptance sets `Accepted`,
+recorded in a final acceptance commit; requested changes return the plan to
+`Implementing`.
 
 Reports are Markdown only; rapid 2.0.0 removed the HTML renderer. Before
 presenting the report, the agent checks that the `RESULT:` line agrees with
 the check results and that the review stamp matches what happened. When
-`trinary-workspace/` is ignored by Git, rapid commits none of its records (plan, report, backlog
-items) unless the human asks for specific files, such as backlog items, to be
-committed; it commits the implementation files and tells the human where the
-plan and report are. See the skill's
+`trinary-workspace/` is ignored by Git, rapid commits none of its records
+(plan, report, backlog items) unless the human asks for specific files, such
+as backlog items, to be committed; it commits the implementation files and
+tells the human where the plan and report are. See the skill's
 [`SKILL.md`](skills/trinary-rapid/SKILL.md).
 
 ## Trinary Tweak
