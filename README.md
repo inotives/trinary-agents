@@ -338,7 +338,7 @@ Each session is one record in the shared workspace:
 
 ```text
 trinary-workspace/tweak/TW-XXXX--<slug>/
-└── README.md     # focus, one entry per kept or dropped change, checks, handoff
+└── README.md     # focus, one entry per closed change, checks, handoff
 ```
 
 At wrap-up the agent runs the project's checks, separates failures the
