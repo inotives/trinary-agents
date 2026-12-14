@@ -22,22 +22,7 @@ One or two sentences on what the human is polishing, quoting their first request
 
 ## Changes
 
-Append one entry per kept, dropped, or carried-over change:
-
-### C1: Tighten card spacing — kept (approved)
-
-- Request: "the cards feel cramped, give them more room"
-- Iterations: 3 — tried 24px gap (too loose), 12px (too tight); settled on 16px with 20px padding.
-- Result: Card grid uses `gap-4` and `p-5`; hover shadow unchanged.
-- Files: `src/components/CardGrid.tsx`, `src/components/Card.tsx`
-- Commit: abc1234
-
-The status after the title is `kept (approved)`, `kept (moved on)`, `dropped`,
-or `carried over`. Record the final result, not every attempt; Iterations keeps
-the rejected alternatives in one sentence. For a dropped change, say why under
-Result. `Commit:` is the checkpoint's short SHA, `none` for dropped and
-carried-over changes, or `at wrap-up` for kept changes while checkpoints are
-off.
+Append one entry per kept, dropped, or carried-over change (format in `SKILL.md` step 3).
 
 ## Decisions
 

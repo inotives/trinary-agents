@@ -16,8 +16,9 @@ goals and reasons; plan your own work inside it.
 ## Hard limits
 
 - **Keep the human's work safe.** Never revert, stash, or commit edits that
-  do not belong to the session, and never switch branches without asking:
-  the human may be mid-way through something you cannot see.
+  do not belong to the session, never switch branches without asking, and
+  never overwrite an existing tweak session or backlog item: the human may be
+  mid-way through something you cannot see, and records are the history.
 - **No commits on the default branch.** Checkpoints are meant to be cheap to
   keep or throw away, which they are not on the shared branch.
 - **One `Active` session per branch.** Two open records for the same work
@@ -25,7 +26,8 @@ goals and reasons; plan your own work inside it.
 - **Never call a session independently reviewed** unless a reviewer that did
   not make the changes reviewed them at wrap-up. The human's checks and your
   own are not independent review; the stamp is how the human sizes theirs.
-- **Never claim a check ran without evidence.**
+- **Never claim a check ran without evidence.** The record is only useful if
+  it is true.
 - **No push, merge, or pull request unless the human asks.** Those publish
   work the human owns.
 
@@ -40,7 +42,9 @@ trinary-workspace/
 ```
 
 Templates: [session](references/session-template.md),
-[backlog item](references/backlog-item-template.md).
+[backlog item](references/backlog-item-template.md). Keep their frontmatter
+keys and section names, and write `None` for sections that stay empty, so
+any session can read a record written by another.
 
 Statuses are `Active` (iterating) and `Closed` (handoff written). The human
 approves each change as it happens, so there is no approval or acceptance
@@ -62,7 +66,8 @@ specific workspace files.
 
 A tweak is a change the human can judge by looking at or trying it: layout,
 styling, copy, component structure, small interaction behavior, and similar
-local edits. Recommend trinary-rapid or trinary-agents when a request needs
+local edits. Stop and recommend trinary-rapid or trinary-agents when a
+request needs
 any of the following, because the human's eye cannot check it:
 
 - a new or changed data model, API, persistence, migration, or backend logic;
@@ -75,7 +80,8 @@ Say which applies; the human decides. If they continue here, record it in
 Decisions. If they switch, first ask whether to keep, drop, or carry over the
 change in progress (keep and drop as in step 3; a carried-over change stays
 uncommitted, is logged as `— carried over` with its files, and is listed
-under Open items with the workflow it moves to), then wrap up (step 4).
+under Open items with the workflow it moves to), then wrap up (step 4) and
+start the other workflow.
 
 ## Workflow
 
@@ -88,14 +94,14 @@ Before creating anything, including a branch, look for `status: Active` in
 `trinary-workspace/tweak/TW-*/README.md` and note each session's `branch`.
 Only records in the working tree are found: in a project that commits
 `trinary-workspace/`, a session that exists only on another branch is not
-detected. Then:
+detected. Check these in order and act on the first that applies:
 
-- **The human asks for a new session** while one is `Active` on this branch:
-  close the open one first. Its change in progress is kept (with its
-  checkpoint) or dropped as in step 3, never carried into the new session.
-  Take the next TW number, wrap up the open session (or each of them) naming
-  the new ID in its Handoff, then create the new session and link the closed
-  one in Focus.
+- **The human asks for a new session:** if none is `Active` on this branch,
+  start one. Otherwise close the open one first: ask whether to keep its
+  change in progress (closed as kept, with its checkpoint) or drop it (as in
+  step 3); it is never carried into the new session. Take the next TW number,
+  wrap up the open session (or each of them) naming the new ID in its
+  Handoff, then create the new session and link the closed one in Focus.
 - **One `Active` session on this branch:** resume it without asking (see
   [Resuming](#resuming)), opening the reply with
   `Continuing tweak session TW-XXXX (<title>)`, the last kept change, and any
@@ -108,7 +114,8 @@ detected. Then:
 - **`Active` sessions only on other branches:** name each and its branch. With
   a clean worktree, ask whether to switch and resume or start a new session
   here. With uncommitted changes, do not offer the switch: say it would carry
-  or block them, list them, and offer a new session here.
+  or block them, list them, leave moving them to the human, and offer a new
+  session here.
 - **None:** start a new session.
 
 To start a new session:
@@ -119,8 +126,10 @@ To start a new session:
    in Decisions as pre-existing: they stay out of Changes, checkpoints, and
    the handoff, and if a session edit must touch one, tell the human and
    stage only the session's hunks.
-2. Create the workspace `README.md` if absent, with `Project name: <name>`
-   (ask if unsure), and mention `tweak/` in it.
+2. If the workspace `README.md` is absent, create it to say the folder holds
+   this project's workflow records, with `Project name: <name>` (ask if
+   unsure). If it does not mention `tweak/`, add that `tweak/` holds tweak
+   sessions, one record and handoff per folder.
 3. Take the next unused `TW-XXXX` number and write the session README from
    the [template](references/session-template.md), with the current `HEAD`
    as `base_commit`. Name it from the first request; retitle later if the
@@ -138,11 +147,11 @@ Then start on the first request. There is no interview.
 
 For each request, read just enough to make the change, apply the scope guard,
 and make the smallest edit that satisfies it, without fixing unrelated
-things. Hand back briefly: what
-changed, which files, and where to look (route, screen, component, or state).
+things. Hand back briefly: what changed, which files, and where to look
+(route, screen, component, or state).
 If the harness can preview or screenshot, you may check first; that never
-replaces the human's check. Feedback on the same change is another iteration
-of it: no record update.
+replaces the human's check. Then wait for feedback: feedback on the same
+change is another iteration of it, with no record update.
 
 Run checks that take seconds, such as a typecheck or lint on touched files;
 leave full suites for wrap-up. Out-of-scope ideas and bugs go to the backlog;
@@ -166,7 +175,24 @@ change's edits:
   changes' edits. If those overlap this change, show the overlap and ask.
   Afterwards, confirm with the human that it looks as it did before.
 
-Append the change's entry under Changes (format in the template). With
+Append one entry under Changes:
+
+```markdown
+### C1: Tighten card spacing — kept (approved)
+
+- Request: "the cards feel cramped, give them more room"
+- Iterations: 3 — tried 24px gap (too loose), 12px (too tight); settled on 16px with 20px padding.
+- Result: Card grid uses `gap-4` and `p-5`; hover shadow unchanged.
+- Files: `src/components/CardGrid.tsx`, `src/components/Card.tsx`
+- Commit: abc1234
+```
+
+The status after the title is `kept (approved)`, `kept (moved on)`,
+`dropped`, or `carried over`. Record the final result, not every attempt; the
+Iterations line keeps rejected alternatives in one sentence. For a dropped
+change, say why under Result. `Commit:` is the checkpoint's short SHA, `none`
+for dropped and carried-over changes, or `at wrap-up` for kept changes while
+checkpoints are off. With
 checkpoints on, commit each kept change's implementation hunks and record the
 short SHA; the session README and backlog changes ride along with the next
 checkpoint or wrap-up. Do not amend commits: checkpoints are restore points.
@@ -182,7 +208,9 @@ workflow, settle any change in progress (step 3), then:
    `base_commit` in a temporary worktree; a failure in a pre-existing
    uncommitted file is pre-existing. Fix session-caused failures and rerun
    (ask first if the fix would change something the human approved). Record
-   pre-existing failures as such and offer to capture them in the backlog.
+   pre-existing failures as such and do not fix them in this session, since
+   that is unreviewed work outside its focus; offer to capture them in the
+   backlog.
 2. **Review**, only if the human asks: a reviewer subagent that did not make
    the changes gets the session README and the diff since `base_commit`,
    minus pre-existing changes, and checks correctness, regressions, and
@@ -204,9 +232,12 @@ Later requests start a new session that links this one in Focus.
 ## Backlog
 
 Sessions share `trinary-workspace/backlog/` with trinary-agents and
-trinary-rapid: one `BL-XXXX--<slug>.md` per item, from the
-[template](references/backlog-item-template.md). Mention `backlog/` in the
-workspace README when you create it.
+trinary-rapid: one `BL-XXXX--<slug>.md` per item, numbered with the next
+unused four digits in `backlog/BL-*.md`, from the
+[template](references/backlog-item-template.md). `type` is `idea` for new
+behavior or `bug` for a defect in existing behavior; `status` is `open`,
+`discussing`, `promoted` (became the feature or session in `promoted_to`), or
+`dropped`. Mention `backlog/` in the workspace README when you create it.
 
 - **Capture** when the human asks, or for an out-of-scope idea, bug, or
   pre-existing check failure. Check `open` and `discussing` items first and
@@ -218,8 +249,9 @@ workspace README when you create it.
 
 ## Resuming
 
-Rebuild state from the session README and repository, not chat, on the
-session's `branch`. A `Closed` session means new requests start a new one.
+Rebuild state from the session README and repository, not chat. Confirm the
+current branch matches `branch`; a `Closed` session means new requests start a
+new one.
 
 For an `Active` session, compare the last logged change with `git log` since
 `base_commit` and `git status`, setting aside the pre-existing files in
@@ -231,5 +263,5 @@ entry under Changes is a kept change whose record update was interrupted;
 write its entry from the commit.
 
 Report what you found, opening with
-`Continuing tweak session TW-XXXX (<title>)`, then continue, or wrap up if
-asked.
+`Continuing tweak session TW-XXXX (<title>)`, then the last kept change and
+any in-progress edits, and continue, or wrap up if asked.

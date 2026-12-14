@@ -10,9 +10,6 @@ promoted_to: null
 
 # BL-0001: Example item
 
-`status` is `open`, `discussing`, `promoted` (became the feature or
-session in `promoted_to`), or `dropped` (reason recorded). `type` is `idea` or `bug`.
-
 ## Description
 
 The problem, opportunity, or defect in a few sentences.
@@ -36,4 +33,4 @@ For `type: bug` only; remove this section for ideas.
 
 ## Open questions
 
-- Questions to settle before or during the interview, or `None`.
+- List questions to settle, or write `None`.

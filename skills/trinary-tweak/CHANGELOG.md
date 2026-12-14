@@ -12,15 +12,15 @@ unchanged; sessions from 1.0.x resume as before.
 
 ### Changed
 
-- `SKILL.md` is rewritten as goals, reasons, and hard limits: 1,951 words,
-  from 2,953, and 24 uses of "never / do not / only", from 36. Each hard
-  limit (the human's work, the default branch, one open session per branch,
-  the review stamp, push and merge) now says why it holds, and session
-  start-up is stated as its goal before its cases.
+- `SKILL.md` is rewritten as goals, reasons, and hard limits: 2,237 words,
+  from 2,953, and 27 uses of "never / do not / only", from 36. Each hard
+  limit (the human's work and records, the default branch, one open session
+  per branch, the review stamp, evidence for checks, push and merge) now says
+  why it holds, and session start-up states its goal before its cases.
 - The session template and the backlog item template move to
   `references/session-template.md` and
-  `references/backlog-item-template.md`; the change-entry example and its
-  rules live in the session template.
+  `references/backlog-item-template.md`. The change-entry format stays in
+  `SKILL.md` step 3.
 
 ### Added
 
