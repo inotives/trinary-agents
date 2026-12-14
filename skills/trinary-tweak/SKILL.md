@@ -9,8 +9,9 @@ Run an interactive session of small changes where the human checks every
 iteration, so the spec emerges from feedback and there is no interview, plan
 approval, or reviewer gate. The skill adds a durable session record, a
 checkpoint commit per kept change, a scope guard, and a handoff. Keep the
-record in the target repository's root-level `trinary-workspace/tweak/`,
-using only Markdown and the harness's own capabilities. The workflow gives
+record in the target repository's root-level `trinary-workspace/tweak/`, not
+under `docs/`, a home directory, or this skill's folder, using only Markdown
+and the harness's own capabilities. The workflow gives
 goals and reasons; plan your own work inside it.
 
 ## Hard limits
@@ -67,8 +68,7 @@ specific workspace files.
 A tweak is a change the human can judge by looking at or trying it: layout,
 styling, copy, component structure, small interaction behavior, and similar
 local edits. Stop and recommend trinary-rapid or trinary-agents when a
-request needs
-any of the following, because the human's eye cannot check it:
+request needs any of the following, because the human's eye cannot check it:
 
 - a new or changed data model, API, persistence, migration, or backend logic;
 - authentication, authorization, security, or payment behavior;
@@ -192,8 +192,9 @@ The status after the title is `kept (approved)`, `kept (moved on)`,
 Iterations line keeps rejected alternatives in one sentence. For a dropped
 change, say why under Result. `Commit:` is the checkpoint's short SHA, `none`
 for dropped and carried-over changes, or `at wrap-up` for kept changes while
-checkpoints are off. With
-checkpoints on, commit each kept change's implementation hunks and record the
+checkpoints are off.
+
+With checkpoints on, commit each kept change's implementation hunks and record the
 short SHA; the session README and backlog changes ride along with the next
 checkpoint or wrap-up. Do not amend commits: checkpoints are restore points.
 
@@ -204,7 +205,7 @@ workflow, settle any change in progress (step 3), then:
 
 1. **Checks.** Run the relevant lint, typecheck, and tests for touched files,
    and record each command and result. For a failure, find out whether the
-   session caused it, for example by running the check against
+   session caused it, by reading the failure or by running the check against
    `base_commit` in a temporary worktree; a failure in a pre-existing
    uncommitted file is pre-existing. Fix session-caused failures and rerun
    (ask first if the fix would change something the human approved). Record
@@ -235,8 +236,8 @@ Sessions share `trinary-workspace/backlog/` with trinary-agents and
 trinary-rapid: one `BL-XXXX--<slug>.md` per item, numbered with the next
 unused four digits in `backlog/BL-*.md`, from the
 [template](references/backlog-item-template.md). `type` is `idea` for new
-behavior or `bug` for a defect in existing behavior; `status` is `open`,
-`discussing`, `promoted` (became the feature or session in `promoted_to`), or
+behavior or `bug` for a defect in existing behavior; `status` is `open`
+(captured), `discussing` (being shaped), `promoted` (became the feature or session in `promoted_to`), or
 `dropped`. Mention `backlog/` in the workspace README when you create it.
 
 - **Capture** when the human asks, or for an out-of-scope idea, bug, or

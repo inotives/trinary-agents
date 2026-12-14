@@ -12,7 +12,7 @@ unchanged; sessions from 1.0.x resume as before.
 
 ### Changed
 
-- `SKILL.md` is rewritten as goals, reasons, and hard limits: 2,237 words,
+- `SKILL.md` is rewritten as goals, reasons, and hard limits: 2,253 words,
   from 2,953, and 27 uses of "never / do not / only", from 36. Each hard
   limit (the human's work and records, the default branch, one open session
   per branch, the review stamp, evidence for checks, push and merge) now says
