@@ -24,6 +24,8 @@ REPORT_KEYS = ("id", "title", "status", "branch", "plan_approved_at", "reported_
 REPORT_SECTIONS = (
     "Outcome", "Acceptance checks", "Changes", "Findings", "Review", "Pending issues", "Steps completed",
 )
+ESSENTIAL_KEYS = ("id", "title", "review")
+ESSENTIAL_SECTIONS = ("Outcome", "Acceptance checks", "Pending issues")
 NAMESPACE_URIS = {"http://www.w3.org/2000/svg", "http://www.w3.org/1999/xlink"}
 
 
@@ -250,38 +252,26 @@ class RefusalTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             return self.assertRefused(make_folder(temp, report=report, **kwargs), *expected)
 
-    def test_each_missing_frontmatter_key(self):
-        for key in REPORT_KEYS:
+    def test_each_missing_essential_frontmatter_key(self):
+        for key in ESSENTIAL_KEYS:
             with self.subTest(key=key):
                 report = re.sub(rf"^{key}:.*\n", "", REPORT_TEMPLATE, count=1, flags=re.M)
                 self.refuse_report(report, f"missing frontmatter key: {key}")
 
-    def test_missing_frontmatter_block_names_every_key(self):
+    def test_missing_frontmatter_block_names_essential_keys(self):
         report = REPORT_TEMPLATE.split("---\n", 2)[2]
         err = self.refuse_report(report, "missing YAML frontmatter")
-        for key in REPORT_KEYS:
+        for key in ESSENTIAL_KEYS:
             self.assertIn(f"missing frontmatter key: {key}", err)
 
-    def test_empty_required_value(self):
-        self.refuse_report(set_key(REPORT_TEMPLATE, "branch", ""), "empty frontmatter key: branch")
-
-    def test_each_missing_section(self):
-        for heading in REPORT_SECTIONS:
+    def test_each_missing_essential_section(self):
+        for heading in ESSENTIAL_SECTIONS:
             with self.subTest(section=heading):
                 self.refuse_report(drop_section(REPORT_TEMPLATE, heading), f"missing section: ## {heading}")
 
-    def test_sections_out_of_order(self):
-        findings = re.search(r"^## Findings\n.*?(?=^## )", REPORT_TEMPLATE, re.S | re.M).group(0)
-        report = drop_section(REPORT_TEMPLATE, "Findings").replace("## Outcome\n", findings + "## Outcome\n")
-        self.refuse_report(report, "sections out of order")
-
-    def test_unexpected_and_duplicate_sections(self):
-        self.refuse_report(REPORT_TEMPLATE + "\n## Notes\n\nExtra.\n", "unexpected section: ## Notes")
-        self.refuse_report(REPORT_TEMPLATE + "\n## Findings\n\nAgain.\n", "duplicate section: ## Findings")
-
-    def test_empty_section(self):
-        report = re.sub(r"(## Changes\n).*?(?=## Findings)", r"\1\n", REPORT_TEMPLATE, flags=re.S)
-        self.refuse_report(report, "empty section: ## Changes")
+    def test_empty_essential_section(self):
+        report = re.sub(r"(## Pending issues\n).*?(?=## Steps)", r"\1\n", REPORT_TEMPLATE, flags=re.S)
+        self.refuse_report(report, "empty section: ## Pending issues")
 
     def test_invalid_result_line(self):
         cases = {
@@ -302,41 +292,32 @@ class RefusalTests(unittest.TestCase):
     def test_invalid_review_value(self):
         self.refuse_report(set_key(REPORT_TEMPLATE, "review", "peer"), "invalid review 'peer'")
 
-    def test_reviewer_rules(self):
+    def test_independent_review_must_name_reviewer(self):
         self.refuse_report(
             set_key(REPORT_TEMPLATE, "reviewer", "null"), "reviewer must name the reviewing subagent"
         )
-        self_verified = set_key(REPORT_TEMPLATE, "review", "self-verified")
-        self.refuse_report(self_verified, "reviewer must be null when review is self-verified")
-        skipped = set_key(set_key(REPORT_TEMPLATE, "review", "skipped"), "reviewer", "null")
-        skipped = re.sub(r"(## Review\n).*?(?=## Pending)", r"\1\n- Reviewer: none.\n\n", skipped, flags=re.S)
-        self.refuse_report(skipped, "## Review must state 'Not independently reviewed.' when review is skipped")
 
     def test_template_mirrors_awaiting_acceptance_with_independent_review(self):
         self.assertRegex(REPORT_TEMPLATE, r"(?m)^status: Awaiting Human Acceptance$")
         self.assertRegex(REPORT_TEMPLATE, r"(?m)^review: independent$")
 
-    def test_invalid_status_and_id(self):
-        self.refuse_report(set_key(REPORT_TEMPLATE, "status", "Done"), "invalid status 'Done'")
-        self.refuse_report(set_key(REPORT_TEMPLATE, "status", "Reported"), "invalid status 'Reported'")
-        self.refuse_report(set_key(REPORT_TEMPLATE, "status", "Implementing"), "invalid status 'Implementing'")
+    def test_invalid_id(self):
         self.refuse_report(set_key(REPORT_TEMPLATE, "id", "RF-1"), "invalid id 'RF-1'")
 
     def test_invalid_check_result(self):
         report = REPORT_TEMPLATE.replace("manual method | passed |", "manual method | ok |")
         self.refuse_report(report, "## Acceptance checks row 1: invalid result 'ok'")
 
-    def test_table_headers_must_match(self):
-        report = REPORT_TEMPLATE.replace("| Check | Command / method |", "| Check | Command |")
-        self.refuse_report(report, "## Acceptance checks table header must be exactly")
-        report = REPORT_TEMPLATE.replace("| Issue | Type | Backlog |", "| Issue | Severity | Backlog |")
-        self.refuse_report(report, "## Pending issues table header must be exactly")
-
-    def test_missing_table_and_wrong_cell_count(self):
+    def test_checks_need_a_table_with_a_result_column(self):
         report = re.sub(r"\| Check \|.*?Output summary or file reference \|\n", "- no table\n", REPORT_TEMPLATE, flags=re.S)
-        self.refuse_report(report, "## Acceptance checks is missing its table")
-        report = REPORT_TEMPLATE.replace("`command` or manual method | passed |", "passed |")
-        self.refuse_report(report, "## Acceptance checks row 1 has 3 cells; expected 4")
+        self.refuse_report(report, "## Acceptance checks needs a table with a Result column")
+        report = REPORT_TEMPLATE.replace("| Result | Evidence |", "| Outcome | Evidence |")
+        self.refuse_report(report, "## Acceptance checks table has no Result column")
+        report = REPORT_TEMPLATE.replace(
+            "| Copy each acceptance check from the plan | `command` or manual method | passed | Output summary or file reference |\n",
+            "",
+        )
+        self.refuse_report(report, "## Acceptance checks table has no rows")
 
     def test_result_must_match_check_results(self):
         report = REPORT_TEMPLATE.replace("manual method | passed |", "manual method | failed |")
@@ -344,32 +325,19 @@ class RefusalTests(unittest.TestCase):
         report = report.replace("RESULT: DELIVERED", "RESULT: PARTIAL")
         self.refuse_report(report, "RESULT: NOT_DELIVERED is required when no acceptance check passed")
 
-    def test_pending_issue_rules(self):
-        row = "| Describe each unresolved or out-of-scope issue | bug:medium | BL-0001 |"
-        for value in ("medium", "bug", "bug:urgent", "task:high", "Bug:High", "bug: high", "bug:high:x"):
-            with self.subTest(value=value):
-                self.refuse_report(REPORT_TEMPLATE.replace(row, f"| Bug | {value} | - |"), f"invalid type {value!r}")
-        self.refuse_report(REPORT_TEMPLATE.replace(row, "| Bug | bug:low | 42 |"), "invalid backlog '42'")
-        self.refuse_report(
-            REPORT_TEMPLATE.replace(row, row + "\n| None | - | - |"), "row must be the only row"
-        )
-        self.refuse_report(REPORT_TEMPLATE.replace(row + "\n", ""), "## Pending issues table has no rows")
-
     def test_every_problem_is_reported_at_once(self):
         report = set_key(REPORT_TEMPLATE, "review", "peer").replace("RESULT: DELIVERED", "RESULT: maybe")
+        report = drop_section(report, "Pending issues")
         report = drop_section(report, "Findings")
-        err = self.refuse_report(report, "invalid review 'peer'", "RESULT: line", "missing section: ## Findings")
+        err = self.refuse_report(
+            report, "invalid review 'peer'", "RESULT: line", "missing section: ## Pending issues",
+            "warning: report.md: missing section: ## Findings",
+        )
         self.assertIn("3 problem(s)", err)
 
     def test_missing_report_or_plan(self):
         self.refuse_report(None, "report.md not found")
         self.refuse_report(REPORT_TEMPLATE, "plan README.md not found", plan=None)
-
-    def test_plan_requires_goal_scope_and_decisions(self):
-        for heading in ("Goal", "Scope", "Decisions"):
-            with self.subTest(section=heading):
-                plan = drop_section(PLAN_TEMPLATE, heading)
-                self.refuse_report(REPORT_TEMPLATE, f"README.md (plan): missing section: ## {heading}", plan=plan)
 
     def test_report_and_plan_ids_must_match(self):
         plan = set_key(PLAN_TEMPLATE, "id", "RF-0002")
@@ -418,13 +386,122 @@ class RefusalTests(unittest.TestCase):
 
     def test_command_line_refusal_exit_code(self):
         with tempfile.TemporaryDirectory() as temp:
-            folder = make_folder(temp, report=drop_section(REPORT_TEMPLATE, "Review"))
+            folder = make_folder(temp, report=drop_section(REPORT_TEMPLATE, "Outcome"))
             result = subprocess.run(
                 [sys.executable, str(SCRIPT), str(folder)], capture_output=True, text=True, check=False
             )
             self.assertEqual(result.returncode, 1)
-            self.assertIn("missing section: ## Review", result.stderr)
+            self.assertIn("missing section: ## Outcome", result.stderr)
             self.assertFalse((folder / "report.html").exists())
+
+
+class WarningTests(unittest.TestCase):
+    """Format drift is reported but the page is still written."""
+
+    def assertWarned(self, report=REPORT_TEMPLATE, *expected, plan=PLAN_TEMPLATE):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = make_folder(temp, report=report, plan=plan)
+            code, _, err = run(folder)
+            self.assertEqual(code, 0, err)
+            warned = [line for line in err.splitlines() if line.startswith("- warning: ")]
+            for text in expected:
+                self.assertTrue(any(text in line for line in warned), f"{text!r} not warned in:\n{err}")
+            return err, (folder / "report.html").read_text(encoding="utf-8")
+
+    def test_template_renders_without_warnings(self):
+        err, _ = self.assertWarned()
+        self.assertNotIn("warning", err)
+
+    def test_each_optional_frontmatter_key(self):
+        for key in set(REPORT_KEYS) - set(ESSENTIAL_KEYS) - {"reviewer"}:
+            with self.subTest(key=key):
+                report = re.sub(rf"^{key}:.*\n", "", REPORT_TEMPLATE, count=1, flags=re.M)
+                self.assertWarned(report, f"missing frontmatter key: {key}")
+        self.assertWarned(set_key(REPORT_TEMPLATE, "branch", ""), "empty frontmatter key: branch")
+
+    def test_unexpected_status(self):
+        for status in ("Done", "Implementing"):
+            with self.subTest(status=status):
+                self.assertWarned(set_key(REPORT_TEMPLATE, "status", status), f"unexpected status {status!r}")
+
+    def test_each_optional_section(self):
+        for heading in set(REPORT_SECTIONS) - set(ESSENTIAL_SECTIONS):
+            with self.subTest(section=heading):
+                _, page = self.assertWarned(drop_section(REPORT_TEMPLATE, heading), f"missing section: ## {heading}")
+                self.assertNotIn(f'id="{renderer.section_id(heading)}"', page)
+
+    def test_sections_out_of_order_are_shown_in_template_order(self):
+        findings = re.search(r"^## Findings\n.*?(?=^## )", REPORT_TEMPLATE, re.S | re.M).group(0)
+        report = drop_section(REPORT_TEMPLATE, "Findings").replace("## Outcome\n", findings + "## Outcome\n")
+        _, page = self.assertWarned(report, "sections out of template order")
+        self.assertLess(page.index('id="outcome"'), page.index('id="findings"'))
+
+    def test_unexpected_and_duplicate_sections(self):
+        _, page = self.assertWarned(REPORT_TEMPLATE + "\n## Notes\n\nExtra note.\n", "unexpected section ## Notes")
+        self.assertIn("Extra note.", page)
+        _, page = self.assertWarned(REPORT_TEMPLATE + "\n## Findings\n\nAgain.\n", "duplicate section ## Findings")
+        self.assertNotIn("Again.", page)
+
+    def test_empty_optional_section(self):
+        report = re.sub(r"(## Changes\n).*?(?=## Findings)", r"\1\n", REPORT_TEMPLATE, flags=re.S)
+        self.assertWarned(report, "empty section: ## Changes")
+
+    def test_reviewer_rules_for_unreviewed_work(self):
+        self_verified = set_key(REPORT_TEMPLATE, "review", "self-verified")
+        _, page = self.assertWarned(self_verified, "reviewer should be null when review is self-verified")
+        self.assertIn("<dt>Reviewer</dt><dd>null</dd>", page)
+        skipped = set_key(set_key(REPORT_TEMPLATE, "review", "skipped"), "reviewer", "null")
+        skipped = re.sub(r"(## Review\n).*?(?=## Pending)", r"\1\n- Reviewer: none.\n\n", skipped, flags=re.S)
+        _, page = self.assertWarned(skipped, "## Review should state 'Not independently reviewed.'")
+        self.assertIn('<p class="review-note">Not independently reviewed.</p>', page)
+
+    def test_checks_table_with_other_columns_keeps_result_badges(self):
+        report = REPORT_TEMPLATE.replace(
+            "| Check | Command / method | Result | Evidence |\n| --- | --- | --- | --- |",
+            "| Check | Result |\n| --- | --- |",
+        ).replace("| Copy each acceptance check from the plan | `command` or manual method | passed | Output summary or file reference |",
+                  "| Copy each acceptance check from the plan | passed |")
+        _, page = self.assertWarned(report, "## Acceptance checks table header differs from the template")
+        self.assertIn('<span class="badge badge-success">passed</span>', page)
+
+    def test_checks_row_with_extra_cells(self):
+        report = REPORT_TEMPLATE.replace("| Output summary or file reference |", "| Output summary | extra |")
+        self.assertWarned(report, "## Acceptance checks row 1 has 5 cells; header has 4")
+
+    def test_pending_issue_rules(self):
+        row = "| Describe each unresolved or out-of-scope issue | bug:medium | BL-0001 |"
+        for value in ("medium", "bug:urgent", "Bug:High"):
+            with self.subTest(value=value):
+                self.assertWarned(REPORT_TEMPLATE.replace(row, f"| Bug | {value} | - |"), f"unexpected type {value!r}")
+        self.assertWarned(REPORT_TEMPLATE.replace(row, "| Bug | bug:low | 42 |"), "unexpected backlog '42'")
+        self.assertWarned(REPORT_TEMPLATE.replace(row, row + "\n| None | - | - |"), "row should be the only row")
+        self.assertWarned(REPORT_TEMPLATE.replace(row + "\n", ""), "## Pending issues table has no rows")
+        self.assertWarned(
+            REPORT_TEMPLATE.replace("| Issue | Type | Backlog |", "| Issue | Severity | Backlog |"),
+            "## Pending issues table header differs from the template",
+        )
+
+    def test_pending_issues_may_be_written_as_none(self):
+        report = re.sub(r"(## Pending issues\n).*?(?=## Steps)", r"\1\nNone\n\n", REPORT_TEMPLATE, flags=re.S)
+        err, _ = self.assertWarned(report)
+        self.assertNotIn("warning", err)
+        report = re.sub(r"(## Pending issues\n).*?(?=## Steps)", r"\1\n- A loose issue\n\n", REPORT_TEMPLATE, flags=re.S)
+        self.assertWarned(report, "## Pending issues has no table")
+
+    def test_plan_sections_are_optional(self):
+        for heading in ("Goal", "Scope", "Decisions"):
+            with self.subTest(section=heading):
+                plan = drop_section(PLAN_TEMPLATE, heading)
+                self.assertWarned(REPORT_TEMPLATE, f"README.md (plan): missing section: ## {heading}", plan=plan)
+
+    def test_warnings_are_listed_with_refusals(self):
+        report = drop_section(REPORT_TEMPLATE, "Outcome")
+        report = drop_section(report, "Findings")
+        with tempfile.TemporaryDirectory() as temp:
+            code, _, err = run(make_folder(temp, report=report))
+        self.assertEqual(code, 1)
+        self.assertIn("1 problem(s)", err)
+        self.assertIn("warning: report.md: missing section: ## Findings", err)
 
 
 class PackagingTests(unittest.TestCase):
@@ -445,10 +522,11 @@ class PackagingTests(unittest.TestCase):
         self.assertTrue((assets / "LICENSE-daisyui-MIT.txt").is_file())
         self.assertTrue((assets / "README.md").is_file())
 
-    def test_skill_templates_match_references(self):
+    def test_skill_links_its_templates(self):
         skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-        for template in (REPORT_TEMPLATE, PLAN_TEMPLATE):
-            self.assertIn("```markdown\n" + template + "```\n", skill)
+        for name in ("plan-template.md", "report-template.md", "review.md", "backlog-item-template.md"):
+            self.assertIn(f"(references/{name})", skill)
+            self.assertTrue((SKILL / "references" / name).is_file())
 
 
 if __name__ == "__main__":

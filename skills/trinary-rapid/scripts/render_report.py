@@ -4,8 +4,10 @@
 Usage: python3 render_report.py <RF folder>
 
 The folder must contain report.md (written from references/report-template.md)
-and README.md (the plan). Every validation problem is printed; on any problem
-nothing is written and the exit status is non-zero. Python 3 standard library
+and README.md (the plan). Problems (a missing or invalid RESULT line, check
+results, review stamp, pending issues, or ids) refuse rendering: each is
+printed, nothing is written, and the exit status is 1. Warnings (format drift
+such as section order or table columns) are printed and the page is written. Python 3 standard library
 only; the output embeds its stylesheet and makes no network requests.
 """
 
@@ -30,9 +32,13 @@ REQUIRED_FRONTMATTER = (
     "id", "title", "status", "branch", "plan_approved_at", "reported_at", "review", "reviewer",
 )
 NULLABLE_FRONTMATTER = ("reviewer",)
+# Missing or empty, these refuse rendering; other keys only warn.
+ESSENTIAL_FRONTMATTER = ("id", "title", "review")
 REPORT_SECTIONS = (
     "Outcome", "Acceptance checks", "Changes", "Findings", "Review", "Pending issues", "Steps completed",
 )
+# Missing, these refuse rendering; other sections only warn.
+ESSENTIAL_SECTIONS = ("Outcome", "Acceptance checks", "Pending issues")
 RESULT_VALUES = ("DELIVERED", "PARTIAL", "NOT_DELIVERED")
 REVIEW_VALUES = ("independent", "self-verified", "skipped")
 NOT_REVIEWED_SENTENCE = "Not independently reviewed."
@@ -66,11 +72,12 @@ PLACEHOLDER_NAME = re.compile(r"(?i)(?:<[^>]+>|(?:your\s+)?project(?:\s+name)?|t
 
 
 class ReportError(Exception):
-    """Raised with the full list of validation problems."""
+    """Raised with the full list of validation problems, and any warnings."""
 
-    def __init__(self, problems):
+    def __init__(self, problems, warnings=()):
         super().__init__("\n".join(problems))
         self.problems = list(problems)
+        self.warnings = list(warnings)
 
 
 # --- Parsing ---------------------------------------------------------------
@@ -215,54 +222,63 @@ def first_nonempty(lines):
 
 
 # --- Validation ------------------------------------------------------------
+#
+# Problems refuse rendering: they are what a reader relies on (the RESULT
+# line, the acceptance check results, the review stamp, the pending issues,
+# and the ids that tie the report to its plan). Warnings are format drift the
+# page can show anyway (section order, table columns, optional keys); they are
+# printed and the page is still written.
 
-def validate_report(text, problems):
-    """Validate report.md text; append every problem. Returns parsed parts."""
+def validate_report(text, problems, warnings):
+    """Validate report.md text; append problems and warnings. Returns parsed parts."""
     label = "report.md"
     fields, body = parse_frontmatter(text, label, problems)
     for key in REQUIRED_FRONTMATTER:
-        if key not in fields:
-            problems.append(f"{label}: missing frontmatter key: {key}")
-        elif fields[key] is None and key not in NULLABLE_FRONTMATTER:
-            problems.append(f"{label}: empty frontmatter key: {key}")
+        missing = key not in fields
+        empty = not missing and fields[key] is None and key not in NULLABLE_FRONTMATTER
+        if not (missing or empty):
+            continue
+        message = f"{label}: {'missing' if missing else 'empty'} frontmatter key: {key}"
+        (problems if key in ESSENTIAL_FRONTMATTER else warnings).append(message)
 
     if fields.get("id") and not RF_ID.match(fields["id"]):
         problems.append(f"{label}: invalid id {fields['id']!r}; expected RF-XXXX")
     if fields.get("status") and fields["status"] not in REPORT_STATUSES:
-        problems.append(
-            f"{label}: invalid status {fields['status']!r}; expected one of: {', '.join(REPORT_STATUSES)}"
+        warnings.append(
+            f"{label}: unexpected status {fields['status']!r}; expected one of: {', '.join(REPORT_STATUSES)}"
         )
     review = fields.get("review")
-    if "review" in fields and review is not None and review not in REVIEW_VALUES:
+    if review is not None and review not in REVIEW_VALUES:
         problems.append(f"{label}: invalid review {review!r}; expected one of: {', '.join(REVIEW_VALUES)}")
     reviewer = fields.get("reviewer")
-    if review == "independent" and "reviewer" in fields and reviewer is None:
+    if review == "independent" and reviewer is None:
         problems.append(f"{label}: reviewer must name the reviewing subagent when review is independent")
     if review in ("self-verified", "skipped") and reviewer is not None:
-        problems.append(f"{label}: reviewer must be null when review is {review}")
+        warnings.append(f"{label}: reviewer should be null when review is {review}; it is not shown")
 
     _, raw_sections = split_sections(body)
-    sections = {}
-    order = []
+    sections, order = {}, []
     for heading, lines in raw_sections:
+        if heading in sections:
+            warnings.append(f"{label}: duplicate section ## {heading}; only the first is shown")
+            continue
         if heading not in REPORT_SECTIONS:
-            problems.append(f"{label}: unexpected section: ## {heading}")
-        elif heading in sections:
-            problems.append(f"{label}: duplicate section: ## {heading}")
-        else:
-            sections[heading] = lines
-            order.append(heading)
+            warnings.append(f"{label}: unexpected section ## {heading}; shown after the template sections")
+        sections[heading] = lines
+        order.append(heading)
     for heading in REPORT_SECTIONS:
         if heading not in sections:
-            problems.append(f"{label}: missing section: ## {heading}")
-    expected_order = [heading for heading in REPORT_SECTIONS if heading in sections]
-    if order != expected_order:
-        problems.append(
-            f"{label}: sections out of order; expected: {', '.join('## ' + h for h in REPORT_SECTIONS)}"
-        )
-    for heading in REPORT_SECTIONS:
-        if heading in sections and not any(line.strip() for line in sections[heading]):
-            problems.append(f"{label}: empty section: ## {heading} (write None if it does not apply)")
+            (problems if heading in ESSENTIAL_SECTIONS else warnings).append(
+                f"{label}: missing section: ## {heading}"
+            )
+    known = [heading for heading in order if heading in REPORT_SECTIONS]
+    if known != [heading for heading in REPORT_SECTIONS if heading in sections]:
+        warnings.append(f"{label}: sections out of template order; shown in template order")
+    for heading in order:
+        if not any(line.strip() for line in sections[heading]):
+            (problems if heading in ESSENTIAL_SECTIONS else warnings).append(
+                f"{label}: empty section: ## {heading} (write None if it does not apply)"
+            )
 
     result = None
     if "Outcome" in sections:
@@ -276,100 +292,129 @@ def validate_report(text, problems):
         else:
             result = match.group(1)
 
-    check_results = []
-    checks_valid = False
+    checks_column = None
     if "Acceptance checks" in sections:
-        rows = validate_table(sections["Acceptance checks"], "Acceptance checks", CHECKS_HEADER, label, problems)
-        checks_valid = bool(rows)
-        for number, row in enumerate(rows or [], start=1):
-            if len(row) != len(CHECKS_HEADER):
-                checks_valid = False
-            elif row[2] not in CHECK_RESULTS:
-                checks_valid = False
-                problems.append(
-                    f"{label}: ## Acceptance checks row {number}: invalid result {row[2]!r}; "
-                    f"expected one of: {', '.join(CHECK_RESULTS)}"
-                )
-            else:
-                check_results.append(row[2])
-        if rows == []:
-            problems.append(f"{label}: ## Acceptance checks table has no rows")
+        checks_column, check_results = validate_checks(sections["Acceptance checks"], label, problems, warnings)
+        # RESULT must agree with the check results (SKILL.md step 8).
+        if result and check_results:
+            if result == "DELIVERED" and any(value != "passed" for value in check_results):
+                problems.append(f"{label}: RESULT: DELIVERED requires every acceptance check to be passed")
+            if result != "NOT_DELIVERED" and "passed" not in check_results:
+                problems.append(f"{label}: RESULT: NOT_DELIVERED is required when no acceptance check passed")
 
-    # RESULT must agree with the check results (SKILL.md step 8).
-    if result and checks_valid:
-        if result == "DELIVERED" and any(value != "passed" for value in check_results):
-            problems.append(f"{label}: RESULT: DELIVERED requires every acceptance check to be passed")
-        if result != "NOT_DELIVERED" and "passed" not in check_results:
-            problems.append(f"{label}: RESULT: NOT_DELIVERED is required when no acceptance check passed")
-
+    type_column = None
     if "Pending issues" in sections:
-        rows = validate_table(sections["Pending issues"], "Pending issues", ISSUES_HEADER, label, problems)
-        if rows == []:
-            problems.append(
-                f"{label}: ## Pending issues table has no rows; use the single row | {' | '.join(NO_ISSUES_ROW)} |"
-            )
-        elif rows:
-            rows = [row for row in rows if len(row) == len(ISSUES_HEADER)]
-            if tuple(NO_ISSUES_ROW) in [tuple(row) for row in rows] and len(rows) > 1:
-                problems.append(
-                    f"{label}: ## Pending issues: the | {' | '.join(NO_ISSUES_ROW)} | row must be the only row"
-                )
-            for number, row in enumerate(rows, start=1):
-                if tuple(row) == tuple(NO_ISSUES_ROW):
-                    continue
-                if row[1] not in ISSUE_TYPES:
-                    problems.append(
-                        f"{label}: ## Pending issues row {number}: invalid type {row[1]!r}; "
-                        f"expected <{'|'.join(ISSUE_KINDS)}>:<{'|'.join(ISSUE_SEVERITIES)}>, for example bug:high"
-                    )
-                if not BACKLOG_VALUE.match(row[2]):
-                    problems.append(
-                        f"{label}: ## Pending issues row {number}: invalid backlog {row[2]!r}; expected BL-XXXX or -"
-                    )
+        type_column = validate_issues(sections["Pending issues"], label, warnings)
 
     if review in ("self-verified", "skipped") and "Review" in sections:
         if NOT_REVIEWED_SENTENCE not in "\n".join(sections["Review"]):
-            problems.append(f"{label}: ## Review must state {NOT_REVIEWED_SENTENCE!r} when review is {review}")
-
-    return {"fields": fields, "sections": sections, "result": result}
-
-
-def validate_table(lines, heading, expected_header, label, problems):
-    """Check the section's first table. Returns its rows, or None if absent/invalid."""
-    tables = [block for block in parse_blocks(lines) if block[0] == "table"]
-    expected = "| " + " | ".join(expected_header) + " |"
-    if not tables:
-        problems.append(f"{label}: ## {heading} is missing its table with header {expected}")
-        return None
-    if len(tables) > 1:
-        problems.append(f"{label}: ## {heading} must contain exactly one table")
-    _, header, rows = tables[0]
-    if tuple(header) != tuple(expected_header):
-        problems.append(
-            f"{label}: ## {heading} table header must be exactly {expected}; found | {' | '.join(header)} |"
-        )
-        return None
-    for number, row in enumerate(rows, start=1):
-        if len(row) != len(expected_header):
-            problems.append(
-                f"{label}: ## {heading} row {number} has {len(row)} cells; expected {len(expected_header)}"
+            warnings.append(
+                f"{label}: ## Review should state {NOT_REVIEWED_SENTENCE!r} when review is {review}; "
+                "the page header states it"
             )
-    return rows
+
+    return {
+        "fields": fields, "sections": sections, "order": order, "result": result,
+        "checks_column": checks_column, "type_column": type_column,
+    }
 
 
-def validate_plan(text, problems):
+def first_table(lines, heading, label, warnings):
+    tables = [block for block in parse_blocks(lines) if block[0] == "table"]
+    if len(tables) > 1:
+        warnings.append(f"{label}: ## {heading} has {len(tables)} tables; only the first is checked")
+    return tables[0] if tables else None
+
+
+def column(header, name):
+    lowered = [cell.strip().lower() for cell in header]
+    return lowered.index(name.lower()) if name.lower() in lowered else None
+
+
+def validate_checks(lines, label, problems, warnings):
+    """Return (Result column index, [results]). The Result values are essential."""
+    heading = "Acceptance checks"
+    table = first_table(lines, heading, label, warnings)
+    if table is None:
+        problems.append(
+            f"{label}: ## {heading} needs a table with a Result column; template header: "
+            f"| {' | '.join(CHECKS_HEADER)} |"
+        )
+        return None, []
+    _, header, rows = table
+    index = column(header, "Result")
+    if index is None:
+        problems.append(f"{label}: ## {heading} table has no Result column; found | {' | '.join(header)} |")
+        return None, []
+    if tuple(header) != CHECKS_HEADER:
+        warnings.append(
+            f"{label}: ## {heading} table header differs from the template | {' | '.join(CHECKS_HEADER)} |"
+        )
+    if not rows:
+        problems.append(f"{label}: ## {heading} table has no rows")
+    results = []
+    for number, row in enumerate(rows, start=1):
+        if len(row) != len(header):
+            warnings.append(f"{label}: ## {heading} row {number} has {len(row)} cells; header has {len(header)}")
+        value = row[index] if index < len(row) else ""
+        if value not in CHECK_RESULTS:
+            problems.append(
+                f"{label}: ## {heading} row {number}: invalid result {value!r}; "
+                f"expected one of: {', '.join(CHECK_RESULTS)}"
+            )
+        results.append(value)
+    return index, results
+
+
+def validate_issues(lines, label, warnings):
+    """Pending issues must exist (checked by the caller); the table shape is advisory."""
+    heading = "Pending issues"
+    table = first_table(lines, heading, label, warnings)
+    if table is None:
+        first = first_nonempty(lines)[1] or ""
+        if first.strip("-*+ .`").lower() != "none":
+            warnings.append(
+                f"{label}: ## {heading} has no table; template header: | {' | '.join(ISSUES_HEADER)} |"
+            )
+        return None
+    _, header, rows = table
+    if tuple(header) != ISSUES_HEADER:
+        warnings.append(
+            f"{label}: ## {heading} table header differs from the template | {' | '.join(ISSUES_HEADER)} |"
+        )
+    if not rows:
+        warnings.append(f"{label}: ## {heading} table has no rows; use the single row | {' | '.join(NO_ISSUES_ROW)} |")
+    if tuple(NO_ISSUES_ROW) in [tuple(row) for row in rows] and len(rows) > 1:
+        warnings.append(f"{label}: ## {heading}: the | {' | '.join(NO_ISSUES_ROW)} | row should be the only row")
+    type_index, backlog_index = column(header, "Type"), column(header, "Backlog")
+    for number, row in enumerate(rows, start=1):
+        if tuple(row) == tuple(NO_ISSUES_ROW):
+            continue
+        if type_index is not None and type_index < len(row) and row[type_index] not in ISSUE_TYPES:
+            warnings.append(
+                f"{label}: ## {heading} row {number}: unexpected type {row[type_index]!r}; "
+                f"expected <{'|'.join(ISSUE_KINDS)}>:<{'|'.join(ISSUE_SEVERITIES)}>, for example bug:high"
+            )
+        if backlog_index is not None and backlog_index < len(row) and not BACKLOG_VALUE.match(row[backlog_index]):
+            warnings.append(
+                f"{label}: ## {heading} row {number}: unexpected backlog {row[backlog_index]!r}; expected BL-XXXX or -"
+            )
+    return type_index
+
+
+def validate_plan(text, problems, warnings):
     label = "README.md (plan)"
-    fields, body = parse_frontmatter(text, label, problems)
+    fields, body = parse_frontmatter(text, label, warnings)
     for key in ("id", "title"):
         if FRONTMATTER.match(text) and not fields.get(key):
-            problems.append(f"{label}: missing frontmatter key: {key}")
+            warnings.append(f"{label}: missing frontmatter key: {key}")
     _, raw_sections = split_sections(body)
     sections = {}
     for heading, lines in raw_sections:
         sections.setdefault(heading, lines)
     for heading in PLAN_SECTIONS:
         if heading not in sections:
-            problems.append(f"{label}: missing section: ## {heading}")
+            warnings.append(f"{label}: missing section: ## {heading}; shown as None")
     return {"fields": fields, "sections": sections}
 
 
@@ -507,16 +552,18 @@ def render_html(report, plan, project_name):
     title_text = f"Trinary-RAPID Report :: {project_name} :: {fields['id']} {fields['title']}"
 
     rendered_sections = []
-    for heading in REPORT_SECTIONS:
+    known = [heading for heading in REPORT_SECTIONS if heading in sections]
+    extra = [heading for heading in report["order"] if heading not in REPORT_SECTIONS]
+    for heading in known + extra:
         lines = list(sections[heading])
         renderers = {}
         if heading == "Outcome":
             position, _ = first_nonempty(lines)
             del lines[position]
-        elif heading == "Acceptance checks":
-            renderers = {2: lambda value: badge(value, CHECK_BADGES)}
-        elif heading == "Pending issues":
-            renderers = {1: issue_type_badge}
+        elif heading == "Acceptance checks" and report["checks_column"] is not None:
+            renderers = {report["checks_column"]: lambda value: badge(value, CHECK_BADGES)}
+        elif heading == "Pending issues" and report["type_column"] is not None:
+            renderers = {report["type_column"]: issue_type_badge}
         content = render_blocks(parse_blocks(lines), heading_offset=0, cell_renderers=renderers)
         if heading == "Outcome":
             content = (
@@ -531,7 +578,7 @@ def render_html(report, plan, project_name):
 
     plan_parts = []
     for heading in PLAN_SECTIONS:
-        content = render_blocks(parse_blocks(plan["sections"][heading]), heading_offset=1)
+        content = render_blocks(parse_blocks(plan["sections"].get(heading, [])), heading_offset=1)
         plan_parts.append(f'<h3>{escape(heading)}</h3>\n{content or "<p>None</p>"}')
     plan_fields = plan["fields"]
     plan_label = " ".join(value for value in (plan_fields.get("id"), plan_fields.get("title")) if value)
@@ -542,14 +589,14 @@ def render_html(report, plan, project_name):
         f'<div class="collapse-content">{"".join(plan_parts)}</div></details>'
     )
 
-    reviewer = fields.get("reviewer") or "null"
+    reviewer = (fields.get("reviewer") if fields["review"] == "independent" else None) or "null"
     meta = [
-        ("Branch", fields["branch"]),
-        ("Plan approved", fields["plan_approved_at"]),
-        ("Report written", fields["reported_at"]),
+        ("Branch", fields.get("branch") or "-"),
+        ("Plan approved", fields.get("plan_approved_at") or "-"),
+        ("Report written", fields.get("reported_at") or "-"),
         ("Review", fields["review"]),
         ("Reviewer", reviewer),
-        ("Status", fields["status"]),
+        ("Status", fields.get("status") or "-"),
     ]
     meta_html = "".join(f"<div><dt>{escape(key)}</dt><dd>{escape(value)}</dd></div>" for key, value in meta)
     review_note = ""
@@ -625,20 +672,23 @@ def render_html(report, plan, project_name):
 # --- Entry points ----------------------------------------------------------
 
 def render(folder):
-    """Validate folder and write report.html. Raises ReportError with every problem."""
+    """Validate folder and write report.html.
+
+    Returns (output path, warnings). Raises ReportError with every problem.
+    """
     folder = Path(folder).resolve()
-    problems = []
+    problems, warnings = [], []
     if not folder.is_dir():
         raise ReportError([f"{folder}: not a directory"])
     report_path, plan_path, output = folder / "report.md", folder / "README.md", folder / "report.html"
 
     report = plan = None
     if report_path.is_file():
-        report = validate_report(report_path.read_text(encoding="utf-8"), problems)
+        report = validate_report(report_path.read_text(encoding="utf-8"), problems, warnings)
     else:
         problems.append(f"{report_path}: report.md not found")
     if plan_path.is_file():
-        plan = validate_plan(plan_path.read_text(encoding="utf-8"), problems)
+        plan = validate_plan(plan_path.read_text(encoding="utf-8"), problems, warnings)
     else:
         problems.append(f"{plan_path}: plan README.md not found")
     if report and plan:
@@ -656,7 +706,7 @@ def render(folder):
         problems.append(f"{output}: refusing to overwrite a page not generated by this renderer")
 
     if problems:
-        raise ReportError(problems)
+        raise ReportError(problems, warnings)
 
     page = render_html(report, plan, project_name)
     handle, temp_name = tempfile.mkstemp(prefix=".report-", suffix=".html", dir=folder)
@@ -668,7 +718,7 @@ def render(folder):
         if os.path.exists(temp_name):
             os.unlink(temp_name)
         raise
-    return output
+    return output, warnings
 
 
 def main(argv=None):
@@ -677,17 +727,26 @@ def main(argv=None):
         print("Usage: render_report.py <RF folder>", file=sys.stderr)
         return 2
     try:
-        output = render(argv[0])
+        output, warnings = render(argv[0])
     except ReportError as error:
         print(f"report rendering refused ({len(error.problems)} problem(s)); nothing was written:", file=sys.stderr)
         for problem in error.problems:
             print(f"- {problem}", file=sys.stderr)
+        print_warnings(error.warnings)
         return 1
     except (OSError, ValueError) as error:
         print(f"report rendering failed: {error}", file=sys.stderr)
         return 1
+    print_warnings(warnings)
     print(f"wrote {output}")
     return 0
+
+
+def print_warnings(warnings):
+    if warnings:
+        print(f"{len(warnings)} warning(s); the page shows the report as written:", file=sys.stderr)
+        for warning in warnings:
+            print(f"- warning: {warning}", file=sys.stderr)
 
 
 if __name__ == "__main__":

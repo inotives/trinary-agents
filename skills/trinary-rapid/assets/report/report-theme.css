@@ -1,7 +1,7 @@
 /* Trinary-RAPID report theme.
  *
  * Embedded into every report.html after the DaisyUI stylesheet. The palette
- * follows the trinary-agents feature dashboard. Change colours only in the two
+ * follows the former trinary-agents feature dashboard (removed in trinary-agents 2.0.0). Change colours only in the two
  * token blocks below; the component rules underneath read the tokens, and the
  * DaisyUI base colours are mapped onto them so badges, tables, and checkboxes
  * follow the active theme. The page's toggle button switches

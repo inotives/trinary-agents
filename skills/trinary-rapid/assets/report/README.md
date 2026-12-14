@@ -3,7 +3,7 @@
 This pinned third-party stylesheet and the skill's own `report-theme.css` are
 embedded into each rendered `report.html` so the report makes no runtime
 resource requests. `report-theme.css` is the report's dark and light palette,
-based on the trinary-agents dashboard; it is first-party and not pinned. The
+based on the former trinary-agents dashboard; it is first-party and not pinned. The
 renderer has no package dependencies. Keep the adjacent license file and the
 notice block embedded in each rendered HTML page when distributing the asset
 or page.

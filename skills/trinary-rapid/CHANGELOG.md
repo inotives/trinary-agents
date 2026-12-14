@@ -4,6 +4,39 @@ All notable changes to the `trinary-rapid` skill. Versions follow
 [Semantic Versioning](https://semver.org/); each release's section is used as
 its GitHub Release notes.
 
+## 2.0.0
+
+Breaking: the plan gains a fixed verify command and a review decision, and
+the report renderer's contract changes. Rationale:
+`docs/revamp-plan-unhobbling.md` in the repository.
+
+### Changed
+
+- The plan has a `## Verify` command fixed at the plan commit. It runs once
+  after implementation, read from the plan commit rather than the working
+  tree; changing it is a plan change. With an ignored workspace, a SHA-256
+  of the section is recorded instead.
+- The plan has a `## Review` decision. Changes that alter behavior keep one
+  independent review; docs, copy, or configuration with no behavior change
+  may finish `self-verified`, with the reason given and the human able to
+  override it at approval.
+- The reviewer gets a brief (`references/review.md`): it reads checks from
+  the plan commit, reads the verify output and reruns only what it doubts,
+  and tags findings `Important`, `Nit`, or `Pre-existing`. A second review,
+  on the new diff only, runs when a fix was large or the human asks.
+- The report renderer refuses only when the outcome line, acceptance check
+  results, review stamp, pending issues, or ids are missing or contradict
+  each other. Section order, extra or missing optional sections, table
+  columns, optional frontmatter keys, pending issue types, and plan sections
+  are now warnings: they are printed and the page is still written. The
+  `Result` and `Type` columns are found by name.
+- Implementation commits end with a `Verified:` trailer naming what ran, or
+  `Verified: none`.
+- `SKILL.md` is rewritten as goals, reasons, and hard limits (about 1,650
+  words, from 3,200). Templates are linked from `references/` instead of
+  being repeated inline, and the backlog item template moves to
+  `references/backlog-item-template.md`.
+
 ## 1.1.0
 
 ### Changed

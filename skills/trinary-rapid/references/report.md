@@ -4,8 +4,7 @@
 it, together with the plan, as a read-only `report.html`. The workflow in
 [`SKILL.md`](../SKILL.md) works without it: when Python 3 is unavailable,
 `report.md` is the deliverable. This file describes what the renderer checks
-and produces; agents running the workflow only need steps 8 and 10 of
-`SKILL.md`.
+and produces; agents running the workflow only need the report step of `SKILL.md`.
 
 ```text
 python3 <skill-dir>/scripts/render_report.py trinary-workspace/rapid/RF-XXXX--<slug>
@@ -25,7 +24,7 @@ identifiers inside the stylesheet's inline `data:` images.
 
 ## Theme
 
-The report uses the trinary-agents dashboard palette. `report-theme.css` holds
+The report uses the palette of the former trinary-agents dashboard. `report-theme.css` holds
 a dark and a light token block; edit colours there, not in the renderer. The
 page opens in the viewer's saved choice, otherwise their system preference,
 otherwise dark. The toggle button in the header switches `data-theme` on
@@ -46,51 +45,67 @@ otherwise dark. The toggle button in the header switches `data-theme` on
 
 ## Validation
 
-The renderer collects every problem, prints each one by name, exits with
-status 1, and writes nothing. Fix `report.md` (or the plan or workspace
-README) and rerun. Usage errors exit with status 2.
+The renderer sorts what it finds into problems and warnings, and prints every
+one by name.
 
-Report frontmatter:
+- **Problems** refuse rendering: exit status 1, nothing written. They cover
+  what a reader relies on: the outcome, the check results, the review stamp,
+  the pending issues, and the ids that tie the report to its plan.
+- **Warnings** are format drift the page can show anyway. They are printed
+  and the page is written (exit status 0). Fix them when convenient.
 
-- All eight keys are present: `id`, `title`, `status`, `branch`,
-  `plan_approved_at`, `reported_at`, `review`, `reviewer`. Only `reviewer` may
-  be empty or `null`; keys may not repeat. Extra keys are ignored.
-- `id` matches `RF-XXXX` and equals the plan's `id`.
-- `status` is `Awaiting Human Acceptance` or `Accepted`, mirroring the plan.
-  Any other value is rejected with the value named.
-- `review` is `independent`, `self-verified`, or `skipped`.
-- `reviewer` names the reviewer when `review: independent`, and is `null`
-  when `review` is `self-verified` or `skipped`. In those two cases the
-  `## Review` section must contain `Not independently reviewed.`
+Usage errors exit with status 2.
 
-Report sections:
+### Problems
 
-- Exactly these `##` headings, each once, in this order: Outcome, Acceptance
-  checks, Changes, Findings, Review, Pending issues, Steps completed. Any
-  other `##` heading is rejected; `###` and deeper headings inside a section
-  are allowed. No section may be empty (write `None`).
-- The first non-empty line under `## Outcome` is exactly `RESULT: DELIVERED`,
-  `RESULT: PARTIAL`, or `RESULT: NOT_DELIVERED`.
-- `## Acceptance checks` contains one table with the header
-  `| Check | Command / method | Result | Evidence |`, at least one row, four
-  cells per row, and Result `passed`, `failed`, or `not run`.
-- The result agrees with the checks: `DELIVERED` requires every check
+- `report.md` or the plan `README.md` is missing, or `report.md` has no
+  frontmatter block.
+- Frontmatter `id`, `title`, or `review` is missing or empty. `id` must match
+  `RF-XXXX` and equal the plan's `id`.
+- `review` is not `independent`, `self-verified`, or `skipped`, or it is
+  `independent` with an empty or `null` `reviewer`.
+- `## Outcome`, `## Acceptance checks`, or `## Pending issues` is missing or
+  empty.
+- The first non-empty line under `## Outcome` is not exactly
+  `RESULT: DELIVERED`, `RESULT: PARTIAL`, or `RESULT: NOT_DELIVERED`.
+- `## Acceptance checks` has no table, its table has no `Result` column
+  (matched by name, in any position), it has no rows, or a row's Result is not
+  `passed`, `failed`, or `not run`.
+- The result disagrees with the checks: `DELIVERED` requires every check
   `passed`; when no check passed the result must be `NOT_DELIVERED`.
-- `## Pending issues` contains one table with the header
-  `| Issue | Type | Backlog |` and at least one row. Type is
-  `<bug|idea>:<low|medium|high>`, for example `bug:high` or `idea:low`;
-  Backlog is a `BL-XXXX` ID or `-`. With no pending issues the table has the
-  single row `| None | - | - |`.
+- No usable project name (see Inputs).
+- An existing `report.html` is a symlink or lacks the renderer's marker
+  comment; it is never overwritten.
 
-Plan: frontmatter `id` and `title`, and the `## Goal`, `## Scope`, and
-`## Decisions` sections, are required. The plan's `status` is not checked.
+### Warnings
 
-An existing `report.html` without the renderer's marker comment, or a
-symlinked `report.html`, is never overwritten. The page is written to a
-temporary file in the folder and then moved into place.
+- Frontmatter `status`, `branch`, `plan_approved_at`, or `reported_at` is
+  missing or empty (shown as `-`), or `status` is not
+  `Awaiting Human Acceptance` or `Accepted`.
+- `reviewer` is set although `review` is `self-verified` or `skipped` (the
+  page shows `null`), or `## Review` lacks `Not independently reviewed.` in
+  that case (the page header states it anyway).
+- `## Changes`, `## Findings`, `## Review`, or `## Steps completed` is
+  missing or empty.
+- A `##` section outside the template (shown after the template sections), a
+  duplicate section (only the first is shown), or sections out of template
+  order (shown in template order).
+- The acceptance checks header differs from
+  `| Check | Command / method | Result | Evidence |`, or a row's cell count
+  differs from its header.
+- `## Pending issues` has no table (unless it says `None`), its header differs
+  from `| Issue | Type | Backlog |`, it has no rows, the `| None | - | - |` row
+  is not alone, a Type is not `<bug|idea>:<low|medium|high>`, or a Backlog
+  value is not a `BL-XXXX` ID or `-`.
+- The plan lacks frontmatter, `id`, `title`, or a `## Goal`, `## Scope`, or
+  `## Decisions` section (shown as `None`).
 
-The report statuses, pending issue kinds and severities, and the
-`| None | - | - |` row are module constants (`REPORT_STATUSES`,
+The page is written to a temporary file in the folder and then moved into
+place.
+
+The essential keys and sections, the report statuses, pending issue kinds and
+severities, and the `| None | - | - |` row are module constants
+(`ESSENTIAL_FRONTMATTER`, `ESSENTIAL_SECTIONS`, `REPORT_STATUSES`,
 `ISSUE_KINDS`, `ISSUE_SEVERITIES`, `NO_ISSUES_ROW`) at the top of the script.
 
 ## Layout
@@ -102,8 +117,9 @@ The report statuses, pending issue kinds and severities, and the
   independent, and the branch, plan approval time, report time, review,
   reviewer, and status.
 - A collapsed `Plan:` section holding the plan's Goal, Scope, and Decisions.
-- One panel per report section, in template order. Acceptance check results
-  and pending issue types are shown as badges; a type badge shows the full
+- One panel per report section present, in template order, then any extra
+  sections. Acceptance check results and pending issue types are shown as
+  badges, found by their `Result` and `Type` column names; a type badge shows the full
   value, such as `bug:high`, coloured by its severity (`high` as error,
   `medium` as warning, `low` as info).
 - The DaisyUI license notice as an HTML comment at the end of the page.
