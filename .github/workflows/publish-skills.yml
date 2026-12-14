@@ -40,9 +40,6 @@ jobs:
           repository: ${{ github.event.pull_request.head.repo.full_name }}
           ref: ${{ github.event.pull_request.head.sha }}
 
-      - name: Run dashboard generator tests
-        run: python3 -m unittest discover -s skills/trinary-agents/tests -v
-
       - name: Run rapid report renderer tests
         run: python3 -m unittest discover -s skills/trinary-rapid/tests -v
 

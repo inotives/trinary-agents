@@ -4,6 +4,55 @@ All notable changes to the `trinary-agents` skill. Versions follow
 [Semantic Versioning](https://semver.org/); each release's section is used as
 its GitHub Release notes.
 
+## 2.0.0
+
+Breaking: a new workspace format and workflow, trimmed to what current models
+need. Rationale and evidence: `docs/revamp-plan-unhobbling.md` in the
+repository.
+
+### Changed
+
+- One fresh-context review of the whole feature before acceptance replaces a
+  reviewer for every task. Tasks the plan marks as risky (auth or
+  permissions, CI workflows, migrations, release or install scripts, and the
+  first task that sets a pattern) still get their own review before
+  dependent tasks start.
+- Review findings are tagged `Important`, `Nit`, or `Pre-existing`; only
+  `Important` blocks, and `Pre-existing` goes to the backlog. After the first
+  round the reviewer sees only the new diff and does not repeat earlier
+  findings. Three rounds remain the cap, after which the human is asked
+  whether to change the approach.
+- The plan has a `## Verify` command fixed at the plan commit. It runs once
+  when every task is done, read from the plan commit rather than the working
+  tree; the reviewer reads its output and reruns only what it doubts. With
+  an ignored workspace, a SHA-256 of the section is recorded instead.
+- The main agent builds the feature. Subagents are used when a task needs its
+  own context, or to run ready tasks in parallel when their files do not
+  overlap. The project-manager, worker, and reviewer roles are gone.
+- Records are the plan `README.md`, one `tasks.md`, and one append-only
+  `progress.md` per feature, replacing task folders and per-role handoff
+  files. Task statuses are `todo`, `doing`, `done`, and `blocked`.
+- The plan and task list are approved together, once.
+- Implementation commits end with a `Verified:` trailer naming what ran, or
+  `Verified: none`.
+- A blocked task no longer pauses tasks the human's answer cannot change.
+- `SKILL.md` is rewritten as goals, reasons, and hard limits (about 1,700
+  words, from 5,300). Templates and the reviewer brief move to
+  `references/`.
+- With an ignored `trinary-workspace/`, no workspace file is committed unless
+  the human asks, as in trinary-rapid.
+
+### Removed
+
+- The feature dashboard: `scripts/generate_dashboard.py`, its tests,
+  `references/dashboard.md`, and `assets/dashboard/`.
+
+### Migration
+
+- Features started on 1.x (folders with `tasks/*/handoffs/`) are not
+  converted. 2.0.0 leaves them untouched and asks the human to finish them
+  on 1.2.0 or start them again.
+
 ## 1.2.0
 
 ### Changed
